@@ -590,7 +590,7 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
   * Workers ran schema DDL at startup. A worker joining a loaded system deadlocked on the trigger's `ACCESS EXCLUSIVE` lock (found by the weights experiment). DDL is now applied only when the schema is missing; test `test_worker_can_join_a_busy_system`.
 
   Results in this report were produced after the respective fixes. The Part 3 FIFO/fair/fair_wc
-  runs were re-run on the final code (commit `3bbef46`, recorded as `git_commit` in each result
+  runs were re-run on the final code (commit `0dadfa9`, recorded as `git_commit` in each result
   file's `environment` block); the numbers moved by a few percent and every conclusion held.
 * **Fixes made after the experiments (from an independent review; covered by tests; Part 3 re-measured with them, Parts 1–2 not):**
   * an `event_id` reused for a *different* job is now rejected with `409` instead of being reported as a duplicate (`test_event_id_reused_for_other_job_is_rejected`); no experiment reused ids across jobs;

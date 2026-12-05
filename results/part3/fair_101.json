@@ -22134,7 +22134,7 @@
     "lease_ttl_s": 5.0,
     "heartbeat_s": 1.0,
     "sweep_interval_s": 0.25,
-    "git_commit": "3bbef46",
+    "git_commit": "0dadfa9",
     "git_dirty": true,
     "llm_model": "qwen3.8",
     "llm_base_url": "http://10.32.15.88:4000/v1"
