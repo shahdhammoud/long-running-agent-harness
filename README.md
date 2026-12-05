@@ -32,7 +32,7 @@ Why not the two suggested options:
 | Event dedup, correlation, race rule | Hand-written in both alternatives. | Signals are not deduplicated by business id; races handled in workflow code. | Primary key on `event_id`; the race rule is enforced under the job row lock (one place to reason about). |
 | Determinism constraints | none | Workflow code must be deterministic; LLM calls must be Activities. | none |
 | Moving parts to run and reproduce | Broker + DB + app | Temporal server + its DB + workers | **One DB container + Python processes** |
-| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 24 automated tests plus failure-injection experiments (which did find and fix a real race). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
+| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 25 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
 
 The deciding argument: the assignment grades *how* durability, deduplication, races and fairness
 are achieved. With a single transactional store every guarantee is an explicit SQL predicate under
@@ -59,7 +59,9 @@ workload: a claim takes about 1 ms, while steps take 0.1–10 s (real LLM: ~1–
 | **Outbound side effect** (publication service) | At-least-once requests, exactly-once *logical* effect via `Idempotency-Key: publish:<job_id>`. | Client timeout 3 s, 6 attempts, same backoff; a lost ack is retried and the service replays the existing publication. |
 
 ### Pinned dependencies
-`requirements.txt` (exact pins, Python 3.12) and `pyproject.toml` (same pins). Postgres: image
+`requirements.txt` (exact pins of the direct dependencies, Python 3.12), `pyproject.toml` (same pins) and
+`requirements-lock.txt` (the full transitive closure with exact versions; `pip install -r requirements-lock.txt` for a
+bit-for-bit environment). Postgres: image
 `postgres:16-alpine`. PyPI was unreachable from the development machine, so the virtualenv was
 built from a local package cache with exactly these versions.
 
@@ -171,7 +173,7 @@ States: `QUEUED`, `RUNNING`, `WAITING_EVENT`, and the terminal states `SUCCEEDED
 | QUEUED / RUNNING / WAITING_EVENT | CANCELLED | `job.cancel` event (not after the commit point) |
 | QUEUED / RUNNING / WAITING_EVENT | TIMED_OUT | `deadline_at` passed (not after the commit point) |
 
-Terminal states are **absorbing**. Every UPDATE carries a `WHERE status = …` guard, and a
+Terminal states are **absorbing**. Every transition either has a `WHERE status = …` / `lease_token` guard in the UPDATE, or runs after `SELECT … FOR UPDATE` plus a status check in code within the same transaction. On top of that, a
 PostgreSQL trigger (`jobs_guard`) rejects any transition outside this table, as well as *any*
 modification of a terminal row.
 
@@ -241,12 +243,16 @@ is `approve:<approval_id>`, so retrying the same approval is naturally deduplica
    * A cancel received before a step's result is committed wins: the result is discarded and no new step starts.
    * A step result committed after the deadline is discarded (`TIMED_OUT`).
    * An approval received before the deadline is honoured even if it is processed later (e.g. the worker was down). The job then goes straight to the commit point, because no cancel/deadline window is left.
-   * Between an approval and a cancel, the earlier receipt wins.
+   * **Approval vs cancel: the cancel wins unless the publish step has already been claimed.** If the cancel is received first, the approval is `ignored_terminal`. If the approval is received first, the job is queued for `publish`; a cancel received before publish is claimed still cancels it, because a job with a pending event is not claimable. A cancel received after the claim is `too_late_commit_point`. (Measured in Report §3, scenario 5a: 17 / 11 / 2 trials for the three orders, 0 violations.)
 3. **Commit point:** once the publish step has been claimed, cancel and deadline no longer apply.
    The publication is idempotent and finishes (`SUCCEEDED`) or exhausts its retries (`FAILED`).
    A later cancel is recorded as `too_late_commit_point`. **No compensation is ever needed:** no
    side effect is performed before the commit point, because saving the report row and the
    publication both happen inside `publish`.
+
+   *Edge cases of the commit point:*
+   * **Deadline overrun.** Past the commit point the deadline no longer applies, so a job can finish after `deadline_at`. The overrun is bounded: at most 6 attempts × 3 s timeout + backoff 0.5+1+2+4+8 s (+20 % jitter) ≈ **37 s**.
+   * **Publish exhausts its retries after the side effect.** E.g. 6 lost acknowledgements in a row: the job ends `FAILED` ("step publish exhausted 6/6 attempts …"), although the publication may exist in the service. The outcome is *uncertain*, not "not published". The publication is still unique (idempotency key), and `GET /publications?job_id=…` on the service resolves it. An automatic reconcile step (query the service by key before failing) is the natural extension; it is not implemented.
 
 ### Cancellation boundaries
 
@@ -285,6 +291,8 @@ it costs.
 docker compose up -d                                   # PostgreSQL on 127.0.0.1:55432
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env                                   # LLM_BASE_URL / LLM_API_KEY / LLM_MODEL (real runs only)
+# Any OpenAI-compatible endpoint works for the real-LLM run (the course server needs its VPN). For providers that reject
+# the vLLM/Qwen-specific `chat_template_kwargs`, set LLM_DISABLE_THINKING=0. Everything else uses the simulator.
 export PYTHONPATH=.
 
 # run the stack by hand (pubsvc :8090, api :8080, one worker; logs in runs/logs/)

@@ -88,14 +88,7 @@ At this workload's scale (claims ≈1 ms, steps 0.1–10 s) throughput is not a 
 | **Recovery** | A restart with the same `WORKER_ID` reclaims its own leases immediately (0.34–0.42 s to resume); another worker takes over after the TTL (≈4.1 s). The job resumes at `next_step` with its persisted context. In-flight calls are marked `uncertain`. |
 | **Workload control** | `MAX_ACTIVE_STEPS`, `MAX_ACTIVE_PER_TENANT` (counted in the serialized claim), `MAX_QUEUED[_PER_TENANT]` (429 + `Retry-After`), weighted fair queueing + priority aging. Waiting jobs hold no slot. |
 
-**Message delivery settings** (required "for any stack"; the full table is in README §1.3):
-
-| Channel | Delivery | Settings |
-|---|---|---|
-| work items | at-least-once execution, exactly-once result commit | `LEASE_TTL_S=5`, `HEARTBEAT_S=1`, `SWEEP_INTERVAL_S=0.25`, per-step timeout / max attempts / backoff (0.5 s·2^(n-1), cap 8 s, ±20 % jitter) |
-| wake-ups (`NOTIFY`) | best-effort hint | polling fallback `POLL_INTERVAL_S=0.2` |
-| external events | durable on `202`, dedup by `event_id`, applied once in receipt order | event loop on `NOTIFY` + 0.2 s poll |
-| publication requests | at-least-once requests, exactly-once logical effect | `Idempotency-Key: publish:<job_id>`, 3 s timeout, 6 attempts |
+**Message delivery settings** (required "for any stack"): see README §1.3 for the full table (channel → delivery guarantee → settings).
 
 ---
 
@@ -104,7 +97,9 @@ At this workload's scale (claims ≈1 ms, steps 0.1–10 s) throughput is not a 
 | run | status | wall s | LLM calls | tool calls | repeated LLM calls | uncertain calls | tokens in / out | extra tokens from recovery (est.) | publications | worker ready → resumed |
 |---|---|---|---|---|---|---|---|---|---|---|
 | clean run, `approval=auto` | SUCCEEDED | 14.9 | 12 | 6 | 0 | 0 | 3790 / 1403 | 0 | 1 | – |
-| SIGKILL during the real `draft` call, restart after 2 s | SUCCEEDED | 17.6 | 12 | 6 | 1 | 1 | 3080 / 1334 | ≈1394 (one draft call) | 1 | 0.42 s |
+| SIGKILL during the real `draft` call, `approval=none`, restart after 2 s | SUCCEEDED | 17.6 | 12 | 6 | 1 | 1 | 3080 / 1334 | ≈1394 (one draft call) | 1 | 0.42 s |
+
+The two runs differ in approval mode on purpose: run 1 exercises the full approval path (`auto`), run 2 isolates recovery (`none`, no approval wait), so their wall times and token counts are not directly comparable.
 
 **What the agent did.** In the clean run:
 
@@ -115,7 +110,7 @@ At this workload's scale (claims ≈1 ms, steps 0.1–10 s) throughput is not a 
 **What the kill did.** The SIGKILL left the in-flight draft request with `calls.outcome = 'uncertain'`.
 
 * The model server may have generated the answer, but nobody received it.
-* The restarted worker (same `WORKER_ID`) reclaimed the lease at startup and re-ran **only** the `draft` step. Its 9 earlier steps were already persisted.
+* The restarted worker (same `WORKER_ID`) reclaimed the lease at startup and re-ran **only** the `draft` step. Its 12 earlier steps were already persisted.
 * Recovery cost one extra draft call (≈1.4k tokens, $0 on the course server; ≈$0.0022 at the judge model's prices, for scale).
 
 **Quality.** A different model (`gpt-4.1-mini`) scored both reports 5/5 for faithfulness, coverage
@@ -207,7 +202,7 @@ carries job, `step#seq`, attempt, worker and `event_id`. Example: `w1 draft#8 at
 * **Exactly once:**
   * The *effect* of each step on the job state: a fenced commit (`lease_token`) plus the `step_results` primary key.
   * The *logical publication*: idempotency key + unique constraint in the service.
-  * 0 duplicates in 35 publishing runs with keys (10 with a lost acknowledgement). 5 duplicates in 5 lost-ack runs without keys.
+  * 0 duplicates in 40 publishing runs with keys (10 with a lost acknowledgement). 5 duplicates in 5 lost-ack runs without keys.
 * **At least once:** LLM and tool calls. A repeated LLM call is *repeated computation*, not a duplicate side effect. Its cost is bounded by `max_attempts` per step and by the job's token budget.
 * **Uncertain outcomes are explicit:** `calls.outcome='uncertain'` for calls in flight when a worker died, and `'aborted'` for calls abandoned on a timeout or cancel.
 * **Not guaranteed:**
@@ -298,10 +293,12 @@ applied but then timed out. Such an approval now moves the job straight to the c
 ### Cancellation boundaries
 
 * **When new steps stop:** immediately. The CANCELLED state is committed under the row lock, and the claim query never selects a cancelled job.
-* **What happens to the in-flight call:** the worker gets `NOTIFY revoked` and cancels the asyncio task (48 ms p50). A failed heartbeat (≤1 s) is the fallback. The HTTP request is abandoned and the `calls` row is set to `aborted`.
+* **What happens to the in-flight call:** the worker gets `NOTIFY revoked` and cancels the asyncio task (45 ms p50). A failed heartbeat (≤1 s) is the fallback. The HTTP request is abandoned and the `calls` row is set to `aborted`.
 * **What happens to a late result:** it fails the lease-token check and is discarded (`step_runs.status='discarded'`).
 * **Compensation:** none is needed. No external side effect happens before the commit point; the report row and the publication are both written inside `publish`. After the commit point a cancel is reported as `too_late_commit_point`, and the job completes.
 * **Tokens already spent:** an LLM generation the server already started is paid for anyway. This is recorded, not compensated.
+* **Edge case — publish exhausts its retries after the side effect.** If every `publish` attempt loses its acknowledgement (6 attempts), the job ends FAILED although the publication may exist. The outcome is *uncertain*, not wrong: the idempotency key makes any later retry a replay, and `GET /publications?job_id=…` on the publication service resolves it. An automatic reconcile step is not implemented.
+* **Edge case — deadline after the commit point.** Once `publish` is claimed the deadline no longer cancels the job, so it can overrun its deadline by at most the publish retry budget (6 × 3 s timeout + backoff ≈ 37 s). This is deliberate: aborting mid-publication would leave the side effect uncertain.
 
 ---
 
@@ -442,6 +439,10 @@ the multi-user case, starvation *across* users is prevented by virtual time (§4
   * Steps are not preempted, so a newly runnable short step can wait up to the remaining duration of the longest running step (5 s here). This repeats at each of its 7 steps whenever all slots are busy.
   * This is why light users' short jobs still show p95 waits of 8–16 s under the fair policies, although their medians are ~0.2 s.
   * Shorter steps, a reserved slot for short work, or preemptive cancellation of long steps (with their retry cost) would reduce this tail.
+* **Threats to this comparison.**
+  * *Confound:* `fifo` has no per-user cap while `fair` has both a cap and WFQ ordering, so `fifo` vs `fair` mixes two effects. `fair_wc` (WFQ ordering, cap only when others are waiting) partly separates them: its light-user waits match `fair`, so the isolation comes mainly from the ordering, while the throughput loss comes mainly from the hard cap.
+  * *Survivorship:* wait percentiles are over *completed* jobs. Counting A's timed-out short jobs as waiting until their 60 s deadline (censored), A's short-job p95 rises from 55.0 → 60.2 s under `fair` (n 117 → 163) and 54.4 → 60.2 s under `fair_wc`. The long class and B/C/D are unchanged (no timeouts). The conclusion holds; A's true tail is worse than the uncensored table suggests.
+  * *Small cells:* some cells have n ≈ 25 completed jobs; their p95 is essentially the maximum and should be read as indicative only.
 * **Variance.** Seeds produce different arrival streams: 191–224 jobs per run, and seed 103 had the largest A burst. That causes most of the per-run spread in throughput and timeouts (see `tables.md`). The policy ranking is the same for every seed.
 
 
@@ -541,7 +542,7 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
 | Requirement (task file) | Implementation | Evidence |
 |---|---|---|
 | Choose and justify a stack; explain durable state, redelivery, recovery, workload control | Custom runtime on PostgreSQL | §A, README §1.1–1.2 |
-| Pin dependencies, document message delivery settings | `requirements.txt`, `pyproject.toml`, `postgres:16-alpine` | §A, README §1.3 |
+| Pin dependencies, document message delivery settings | `requirements.txt`, `requirements-lock.txt` (transitive), `pyproject.toml`, `postgres:16-alpine` | §A, README §1.3 |
 | Scenario: accept job → tools → LLM draft → approval → save + publish | `harness/steps.py` | §1 real runs; README §3 |
 | Agent chooses its next action at ≥1 step | `agent_decide` (read_doc vs draft), `review_decide` (approval vs complete) | real run decisions (§1) |
 | Bound steps and resource use | `MAX_AGENT_STEPS`, hard token budget, `max_docs`, `MAX_REVISIONS`, attempts, timeouts, deadline (≤19 steps/job) | README §3; `test_token_budget_is_a_hard_limit` |
@@ -593,10 +594,11 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
   does not affect them.
 
 * **Single PostgreSQL primary.** It is a single point of failure, and its throughput bounds the harness. Scheduling decisions are serialized by an advisory lock: fine for LLM-bound steps (claims take ~1 ms), not for millions of tiny tasks. HA would need streaming replication and failover; the guarantees hold as long as committed transactions survive.
-* **Timers need a live process.** Deadlines and lease expiry are enforced by worker sweepers. If *all* workers are down, a deadline is applied right after the first worker starts (0.37 s measured). The decision is still correct, because receipt times are durable.
+* **Timers need a live process.** Deadlines and lease expiry are enforced by worker sweepers. If *all* workers are down, a deadline is applied right after the first worker starts (0.39 s measured). The decision is still correct, because receipt times are durable.
 * **Clock.** All timing decisions use the DB clock. Measured latencies mix DB time and client wall time on the same host only.
 * **Lease TTL trade-off.** 5 s means up to ~5 s of extra latency when a *different* worker must take over. A shorter TTL detects loss faster but risks false expiry during long GC/network pauses. Fencing makes false expiry safe (the stale result is discarded), only wasteful.
 * **Simulated load.** The Part 3 numbers come from the simulator on one laptop. Absolute throughput says nothing about a real model's latency distribution. The *relative* behaviour of the policies is the result.
 * **Step-boundary scheduling.** A running long step is never preempted (see Part 3).
+* **Brief physical overlap after cancel or false lease expiry.** Slots are counted from job state. When a step is revoked (cancel) or its lease falsely expires, the slot is freed immediately, while the old HTTP call may still run for up to ~45 ms (cancel) or until the next failed heartbeat (≤1 s). For that window the *physical* number of running calls can exceed the limit by one per affected step. Correctness is unaffected (fencing discards the stale result); only the resource bound is soft for that window.
 * **Uncertain LLM calls** cost tokens that are never reported by the server. They are estimated from the successful retry, so the numbers above are estimates.
-* **Development constraint.** PyPI was unreachable from the development machine; the virtualenv was assembled from a local cache with the exact versions pinned in `requirements.txt`.
+* **Development constraint.** PyPI was unreachable from the development machine; the virtualenv was assembled from a local cache with the exact versions pinned in `requirements.txt` (full transitive set in `requirements-lock.txt`).

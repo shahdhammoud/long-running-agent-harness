@@ -5,6 +5,8 @@ description = "Event-driven, crash-safe harness for long-running LLM agent jobs 
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi==0.116.2",
+  "starlette==0.48.0",
+  "anyio==4.9.0",
   "uvicorn==0.35.0",
   "asyncpg==0.30.0",
   "httpx==0.28.1",

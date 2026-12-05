@@ -302,7 +302,7 @@ def test_approval_received_before_deadline_is_honoured_after_worker_outage(stack
 
 
 def test_cancel_racing_approval_follows_receipt_order(stack):
-    """Approve and cancel fired together many times: the earlier receipt decides, never a violation."""
+    """Approve and cancel fired together many times: cancel wins unless publish was already claimed; never a violation."""
     c = c_(stack)
     for k in range(8):
         jid, aid = _waiting_job(c)
