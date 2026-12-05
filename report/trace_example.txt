@@ -1,0 +1,70 @@
+# kill_during_llm_other: worker w1 SIGKILLed during the draft LLM call, w2 takes over after lease expiry
+18:33:14.590 api                             att=   ev=               job accepted
+18:33:14.781 worker  w1   fetch_docs#0       att=1  ev=               step start
+18:33:14.941 worker  w1   fetch_docs#0       att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.132}
+18:33:14.958 worker  w1   agent_decide#1     att=1  ev=               step start
+18:33:15.301 worker  w1   agent_decide#1     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.322}
+18:33:15.314 worker  w1   read_doc#2         att=1  ev=               step start
+18:33:15.766 worker  w1   read_doc#2         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.437}
+18:33:15.781 worker  w1   agent_decide#3     att=1  ev=               step start
+18:33:16.113 worker  w1   agent_decide#3     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.299}
+18:33:16.163 worker  w1   read_doc#4         att=1  ev=               step start
+18:33:16.625 worker  w1   read_doc#4         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.423}
+18:33:16.650 worker  w1   agent_decide#5     att=1  ev=               step start
+18:33:17.027 worker  w1   agent_decide#5     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.342}
+18:33:17.053 worker  w1   read_doc#6         att=1  ev=               step start
+18:33:17.536 worker  w1   read_doc#6         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.446}
+18:33:17.563 worker  w1   agent_decide#7     att=1  ev=               step start
+18:33:17.622 worker  w1   agent_decide#7     att=1  ev=               step committed  {'next_step': 'draft', 'elapsed_s': 0.001}
+18:33:17.648 worker  w1   draft#8            att=1  ev=               step start
+18:33:22.907 worker       draft#             att=1  ev=               job requeued after worker loss  {'reason': 'lease expired (worker lost or stalled)'}
+18:33:22.964 worker  w2   draft#8            att=2  ev=               step start
+18:33:25.166 worker  w2   draft#8            att=2  ev=               step committed  {'next_step': 'review_decide', 'elapsed_s': 2.144}
+18:33:25.190 worker  w2   review_decide#9    att=1  ev=               step start
+18:33:25.243 worker  w2   review_decide#9    att=1  ev=               step committed  {'next_step': 'publish', 'elapsed_s': 0.0}
+18:33:25.276 worker  w2   publish#10         att=1  ev=               step start
+18:33:25.641 pubsvc                          att=   ev=               publication created  {'publication_id': 'e07af758-fabf-457f-97c7-81ad2a809f11', 'idem': 'publish:070be6f6-6db9-490b-af96-1f96bef839b8'}
+18:33:25.688 worker  w2   publish#10         att=1  ev=               step committed  {'elapsed_s': 0.378}
+
+# lost_ack_crash: publication committed by pubsvc, worker killed before the ack, retry replays it
+18:33:57.116 api                             att=   ev=               job accepted
+18:33:57.212 worker  w1   fetch_docs#0       att=1  ev=               step start
+18:33:57.382 worker  w1   fetch_docs#0       att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.114}
+18:33:57.409 worker  w1   agent_decide#1     att=1  ev=               step start
+18:33:57.753 worker  w1   agent_decide#1     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.308}
+18:33:57.776 worker  w1   read_doc#2         att=1  ev=               step start
+18:33:58.261 worker  w1   read_doc#2         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.46}
+18:33:58.282 worker  w1   agent_decide#3     att=1  ev=               step start
+18:33:58.622 worker  w1   agent_decide#3     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.309}
+18:33:58.648 worker  w1   read_doc#4         att=1  ev=               step start
+18:33:59.142 worker  w1   read_doc#4         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.459}
+18:33:59.173 worker  w1   agent_decide#5     att=1  ev=               step start
+18:33:59.558 worker  w1   agent_decide#5     att=1  ev=               step committed  {'next_step': 'read_doc', 'elapsed_s': 0.344}
+18:33:59.585 worker  w1   read_doc#6         att=1  ev=               step start
+18:34:00.083 worker  w1   read_doc#6         att=1  ev=               step committed  {'next_step': 'agent_decide', 'elapsed_s': 0.463}
+18:34:00.111 worker  w1   agent_decide#7     att=1  ev=               step start
+18:34:00.148 worker  w1   agent_decide#7     att=1  ev=               step committed  {'next_step': 'draft', 'elapsed_s': 0.001}
+18:34:00.174 worker  w1   draft#8            att=1  ev=               step start
+18:34:02.415 worker  w1   draft#8            att=1  ev=               step committed  {'next_step': 'review_decide', 'elapsed_s': 2.2}
+18:34:02.444 worker  w1   review_decide#9    att=1  ev=               step start
+18:34:02.483 worker  w1   review_decide#9    att=1  ev=               step committed  {'next_step': 'publish', 'elapsed_s': 0.0}
+18:34:02.505 worker  w1   publish#10         att=1  ev=               step start
+18:34:02.540 pubsvc                          att=   ev=               publication created  {'publication_id': 'a4a61082-8072-46a1-aa94-09f10a76b1b1', 'idem': 'publish:cc0e6603-c0b0-4dc8-b158-be940dcac2ae'}
+18:34:03.952 worker       publish#           att=1  ev=               job requeued after worker loss  {'reason': "worker restarted: previous incarnation's lease reclaimed"}
+18:34:04.585 worker  w1   publish#10         att=2  ev=               step start
+18:34:04.866 pubsvc                          att=   ev=               publication replayed  {'publication_id': 'a4a61082-8072-46a1-aa94-09f10a76b1b1', 'idem': 'publish:cc0e6603-c0b0-4dc8-b158-be940dcac2ae'}
+18:34:04.945 worker  w1   publish#10         att=2  ev=               step committed  {'elapsed_s': 0.308}
+
+# race 5a, approve<publish_claim<cancel: approval applied, publish claimed (commit point), cancel arrives -> too_late_commit_point
+18:44:19.968 worker  w1   draft#6            att=1  ev=               step start
+18:44:20.314 worker  w1   draft#6            att=1  ev=               step committed  {'next_step': 'review_decide', 'elapsed_s': 0.314}
+18:44:20.339 worker  w1   review_decide#7    att=1  ev=               step start
+18:44:20.365 worker                          att=   ev=               approval requested  {'approval_id': 'dd39b9a5-5766-4b96-8a2b-e8ad0618e7a0'}
+18:44:20.372 worker  w1   review_decide#7    att=1  ev=               step committed  {'elapsed_s': 0.0}
+18:44:20.612 api                             att=   ev=approve:dd39b9a5-5766-4b96-8a2b-e8ad0618e7a0 event received  {'type': 'approval.granted'}
+18:44:20.633 worker                          att=   ev=approve:dd39b9a5-5766-4b96-8a2b-e8ad0618e7a0 event processed  {'outcome': 'applied', 'type': 'approval.granted', 'detail': 'WAITING_EVENT -> QUEUED (publish)'}
+18:44:20.664 worker  w1   publish#8          att=1  ev=               step start
+18:44:20.671 api                             att=   ev=cx-26          event received  {'type': 'job.cancel'}
+18:44:20.688 worker                          att=   ev=cx-26          event processed  {'outcome': 'too_late_commit_point', 'type': 'job.cancel', 'detail': 'publish already started'}
+18:44:20.702 pubsvc                          att=   ev=               publication created  {'publication_id': 'd7deb306-773d-4cd0-86d5-6ad9d1751cf6', 'idem': 'publish:8bd05db7-9f2c-4332-8a4c-66a6a3fa4ead'}
+18:44:20.739 worker  w1   publish#8          att=1  ev=               step committed  {'elapsed_s': 0.048}

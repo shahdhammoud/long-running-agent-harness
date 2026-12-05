@@ -8,6 +8,7 @@ Scenarios (each repeated REPS times):
                          (previous incarnation's lease reclaimed at startup)
   kill_during_llm_other  SIGKILL during the draft LLM call; a *different* worker takes over after
                          the lease expires (LEASE_TTL_S)
+  kill_during_tool_call  SIGKILL during a document-tool call (read_doc); same WORKER_ID restarts
   lost_ack_timeout    publication committed by the service but the ack never arrives (client timeout)
   lost_ack_crash      publication committed, ack pending, worker SIGKILLed -> restart
   lost_ack_no_idem    counterfactual: same as lost_ack_timeout with PUBLISH_IDEMPOTENCY=0
@@ -139,6 +140,24 @@ def run() -> dict:
             f["resume_s"] = resume_after(jid, "w2")
             scenario("kill_during_llm_other").append(f)
             st.kill("w2")
+
+            # ---------------- kill during a TOOL call (document fetch, 2 s); same worker id restarts
+            st.start_worker("w1")
+            jid = c.post("/jobs", json=job_req(seed, sim=dict(SIM, seed=seed, tool_delay_s=2.0))).json()["job_id"]
+            wait_until(lambda: q("""SELECT 1 FROM calls WHERE job_id=$1 AND name='get_document' AND outcome IS NULL""",
+                                 uuid.UUID(jid)), timeout=60)
+            time.sleep(0.8)
+            st.kill("w1")
+            t_kill = db_now()
+            time.sleep(1.0)
+            st.start_worker("w1")
+            wait_status(c, jid, ("SUCCEEDED", "FAILED"))
+            f = facts(jid)
+            f["resume_s"] = resume_after(jid, "w1")
+            lost = q("SELECT finished_at FROM step_runs WHERE job_id=$1 AND status='lost'", uuid.UUID(jid))
+            f["loss_detected_after_kill_s"] = (lost[0]["finished_at"] - t_kill).total_seconds() if lost else None
+            scenario("kill_during_tool_call").append(f)
+            st.kill("w1")
 
             # ---------------- lost acknowledgement (timeout) -> retry with same idempotency key
             st.start_worker("w1")

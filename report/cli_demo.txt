@@ -1,0 +1,55 @@
+$ cli create --tenant alice --approval required --key demo-1796495581
+201 {
+  "job_id": "8716079f-5afe-4b56-ae28-07389f596add",
+  "status": "QUEUED",
+  "created": true
+}
+$ cli create (same key again -> same job, created=false)
+200 {
+  "job_id": "8716079f-5afe-4b56-ae28-07389f596add",
+  "status": "RUNNING",
+  "created": false
+}
+$ cli status (waiting for approval)
+200 {
+  "status": "WAITING_EVENT",
+  "approval_id": "91e3d9ec-8927-44f4-92b3-86bd7d5bd5c9",
+  "deadline_at": "2026-12-05T18:43:01.479964+00:00",
+    "approval_id": "91e3d9ec-8927-44f4-92b3-86bd7d5bd5c9",
+    "draft_version": 1
+$ cli approve --event-id approve-1
+202 {
+  "accepted": true,
+  "duplicate": false,
+  "received_at": "2026-12-05T18:33:07.175917+00:00"
+}
+$ cli event (same event_id redelivered -> duplicate)
+200 {
+  "accepted": true,
+  "duplicate": true,
+  "outcome": "applied"
+}
+$ cli status (done)
+200 {
+  "status": "SUCCEEDED",
+  "terminal_reason": "published",
+    "replayed": false,
+    "publication_id": "98dcb7b0-c76b-4cb1-8695-6160f82eca64"
+$ cli cancel (after success -> ignored, state unchanged)
+202 {
+  "accepted": true,
+  "duplicate": false,
+  "received_at": "2026-12-05T18:33:10.587711+00:00"
+}
+  "status": "SUCCEEDED",
+$ cli stats
+200 {
+  "by_status": {
+    "SUCCEEDED": 1
+  },
+  "by_tenant": {
+    "alice": {
+      "SUCCEEDED": 1
+    }
+  }
+}

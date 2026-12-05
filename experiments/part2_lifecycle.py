@@ -235,6 +235,59 @@ def run() -> dict:
             S["cancel_states"].append({"from": "WAITING_EVENT", "job_id": jid, "status": j["status"]})
         print("cancel done")
 
+        # 7. rejection -> re-draft -> new approval_id (old one is stale) -> approve; and rejection with no revisions left
+        S["rejection"] = []
+        for _ in range(REPS):
+            jid, aid1 = to_waiting(c)
+            c.post(f"/jobs/{jid}/reject", json={"approval_id": aid1, "comment": "Add a section on Q4 staffing risk."})
+
+            def new_request():
+                j = c.get(f"/jobs/{jid}").json()
+                ok = j["status"] == "WAITING_EVENT" and j["approval_request"]["approval_id"] != aid1
+                return j if ok else None
+            j2 = wait_until(new_request, timeout=30)
+            aid2 = j2["approval_request"]["approval_id"]
+            c.post(f"/jobs/{jid}/approve", json={"approval_id": aid1, "event_id": f"stale-{uuid.uuid4()}"})
+            time.sleep(0.2)
+            c.post(f"/jobs/{jid}/approve", json={"approval_id": aid2})
+            j = wait_status(c, jid, ("SUCCEEDED", "FAILED"))
+            S["rejection"].append({"case": "reject_then_approve", "job_id": jid, "status": j["status"],
+                                   "draft_version_on_second_request": j2["approval_request"]["draft_version"],
+                                   "new_approval_id": aid2 != aid1,
+                                   "outcomes": [e["outcome"] for e in ev_rows(jid)], "publications": pubs(jid)})
+            jid, aid1 = to_waiting(c)
+            c.post(f"/jobs/{jid}/reject", json={"approval_id": aid1, "comment": "no"})
+            j2 = wait_until(new_request, timeout=30)
+            c.post(f"/jobs/{jid}/reject", json={"approval_id": j2["approval_request"]["approval_id"], "comment": "still no"})
+            j = wait_status(c, jid, ("SUCCEEDED", "FAILED"))
+            S["rejection"].append({"case": "rejected_twice", "job_id": jid, "status": j["status"],
+                                   "reason": j["terminal_reason"], "publications": pubs(jid)})
+        print("7 done")
+
+        # 8. approval delivered in an inappropriate state (job RUNNING, no approval requested yet)
+        S["invalid_state_event"] = []
+        for _ in range(REPS):
+            jid = c.post("/jobs", json=req(sim={"draft_delay_s": 1.0})).json()["job_id"]
+            wait_until(lambda: q("SELECT 1 FROM calls WHERE job_id=$1 AND step_name='draft' AND outcome IS NULL", U(jid)))
+            c.post(f"/jobs/{jid}/approve", json={"approval_id": str(uuid.uuid4()), "event_id": f"early-{uuid.uuid4()}"})
+            j = wait_status(c, jid, "WAITING_EVENT")
+            c.post(f"/jobs/{jid}/approve", json={"approval_id": j["approval_request"]["approval_id"]})
+            j = wait_status(c, jid, ("SUCCEEDED", "FAILED"))
+            S["invalid_state_event"].append({"job_id": jid, "status": j["status"],
+                                             "outcomes": [e["outcome"] for e in ev_rows(jid)]})
+        print("8 done")
+
+        # 9. deadline expires while the job is still queued (deadline covers queue time)
+        S["deadline_in_queue"] = []
+        for _ in range(REPS):
+            jid = c.post("/jobs", json=req(tenant="blocked", deadline_s=2)).json()["job_id"]
+            j = wait_status(c, jid, ("TIMED_OUT",), timeout=15)
+            s_ = status(jid)
+            S["deadline_in_queue"].append({"job_id": jid, "status": j["status"], "reason": s_["terminal_reason"],
+                                           "steps_started": len(q("SELECT 1 FROM step_runs WHERE job_id=$1", U(jid))),
+                                           "timeout_lateness_s": (s_["finished_at"] - s_["deadline_at"]).total_seconds()})
+        print("9 done")
+
         # 6. worker restarts while waiting
         S["restart_while_waiting"] = []
         for _ in range(3):

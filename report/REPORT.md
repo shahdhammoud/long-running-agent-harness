@@ -6,25 +6,25 @@ the **real model** and with the **simulator** are reported separately.
 
 ## Summary
 
+* **Stack:** the "your choice" option, a custom event-driven runtime whose only infrastructure is PostgreSQL. The justification, and how durable state, redelivery, recovery and workload control are provided, is in §A below (and README §1).
 * **Recovery (Part 1)**
-  * In 45 crash, lost-ack and transient-error runs, every job reached the expected terminal state without manual intervention.
-  * No persisted step ever ran again.
-  * With the idempotency key, there were 0 duplicate publications across 35 publishing runs, 10 of them with a lost acknowledgement. Without the key, 5 of 5 lost-ack runs duplicated.
-  * A restarted worker resumes in about 0.45 s. A different worker takes over after lease expiry (about 4.1 s).
-  * A crash during an LLM call costs one repeated call, which is recorded as `uncertain`.
+  * 50 runs (10 scenarios × 5): kills between steps, during LLM calls and during tool calls, lost acknowledgements, transient errors.
+  * Every job reached the expected terminal state without manual intervention, and no persisted step ever ran again.
+  * With the idempotency key: 0 duplicate publications in 40 publishing runs, 10 of them with a lost acknowledgement. Without the key, 5 of 5 lost-ack runs duplicated.
+  * A restarted worker resumes in 0.34–0.42 s (p50). A different worker takes over after lease expiry (≈4.1 s).
+  * A crash during an LLM or tool call costs exactly one repeated call of that step, recorded as `uncertain`.
 * **Lifecycle (Part 2)**
-  * Approval, deadline, duplicate and late-event scenarios all behave as specified.
+  * 12 scenarios, including rejection → re-draft with a new `approval_id`, stale and wrong-state approvals, and a deadline in the queue.
   * 0 rule violations in 60 adversarial race trials, after fixing a READ COMMITTED race that the experiment itself exposed.
-  * 0 changes to terminal states.
-  * Event → transition latency is 25.5 ms p50 / 40 ms p95.
-  * Cancel → in-flight work stopped takes 48 ms p50.
+  * 0 changes to terminal states, 0 invalid transitions, 0 duplicate publications.
+  * Event → transition latency is 24.8 ms p50 / 36.6 ms p95. Cancel → in-flight work stopped takes 45 ms p50.
 * **Scheduling (Part 3)**
-  * Limits held in all runs.
+  * Limits held in all 9 runs.
   * Fair queueing cut light users' p95 wait from about 45 s (FIFO) to 7–16 s, with 0 rejections and 0 timeouts for them.
   * The cost lands on the overloading user, plus a 16 % throughput loss from the hard per-user cap. The work-conserving variant recovers most of that throughput.
-* **Real model**
-  * The full lifecycle ran against the course Qwen server, including a SIGKILL during a real LLM call.
-  * A separate judge model scored both reports 5/5.
+  * With weights 3:2:1 the measured shares were 49.8 / 33.8 / 16.4 %. Priority aging completed a starved low-priority job at 43 s instead of 92 s.
+* **Real model:** the full lifecycle ran against the course Qwen server, including a SIGKILL during a real LLM call. A separate judge model scored both reports 5/5.
+* **Verification:** 25 automated tests; a requirement-by-requirement traceability matrix with evidence is in §B.
 
 ## 0. Environment
 
@@ -37,6 +37,65 @@ the **real model** and with the **simulator** are reported separately.
 | real LLM | course server, OpenAI-compatible endpoint, model `qwen3.8`, thinking disabled (`chat_template_kwargs.enable_thinking=false`). Price 0 USD (free course server). |
 | judge (quality check only) | `openai/gpt-4.1-mini` via OpenRouter, $0.40 / $1.60 per 1M tokens in / out |
 | simulator | `harness/llm.py:SimLLM` + `harness/tools.py`: seeded delays, token counts ≈ chars/4, injectable faults |
+
+---
+
+## A. Stack choice and justification
+
+**Choice:** the "your choice" option, a custom event-driven runtime on **PostgreSQL 16**. The job
+table is the work queue, row locks serialize transitions, leases with heartbeats detect failures,
+and `LISTEN/NOTIFY` provides wake-ups. There is no broker and no workflow engine.
+
+**Why not FastStream + RabbitMQ.** FastStream is not a durable workflow engine; we would have built
+state, recovery, timers and dedup anyway, *plus*:
+
+* **A dual write.** The state update goes to PostgreSQL and the next message to RabbitMQ. That needs a transactional outbox and a relay, which can itself re-publish, so consumers need dedup.
+* **Ack-timeout tuning** against LLM calls of unpredictable length.
+* **A delayed-message mechanism** for backoff and deadlines.
+* **A global-view dispatcher** for per-user caps and weighted fairness, which per-queue consumers do not have.
+
+Our design removes the dual write entirely: the state update *is* the next work item, in one commit.
+
+**Why not Temporal.** Temporal would give durable execution, timers and activity retries out of
+the box. But:
+
+* it requires deterministic workflow code and a heavy server (Temporal + its database);
+* it does not provide per-user weighted fair scheduling or admission control (we would still write a scheduler);
+* signals are not deduplicated by business `event_id`;
+* most importantly for this assignment, it hides *how* recovery, dedup and ordering work. The grading asks us to demonstrate exactly those mechanisms.
+
+**What we gain:**
+
+* Every guarantee is one SQL predicate under one lock: fencing by `lease_token`, PK on `step_results`, PK on `event_id`, transition trigger, cap and queue counts inside the claim/admission transaction.
+* Each guarantee is directly testable. The experiments found three real bugs, all fixed with regression tests:
+  * a READ COMMITTED race;
+  * an approval-after-outage deadline case;
+  * a DDL deadlock when a worker joins a loaded system.
+* Minimal infrastructure to reproduce (one DB container).
+
+**What it costs:**
+
+* We own the lease/sweeper/scheduler code.
+* One Postgres primary is the throughput ceiling and the single point of failure (§6).
+* Timers need at least one live worker.
+
+At this workload's scale (claims ≈1 ms, steps 0.1–10 s) throughput is not a constraint.
+
+| Required property | How it is provided |
+|---|---|
+| **Durable state** | `jobs` (status, `next_step`, attempt, agent `context`, lease, `approval_id`, `deadline_at`), `step_results(job_id, step_seq)`, `events`, `transitions`, `calls`. `fsync=on`, `synchronous_commit=on`; workers are stateless. |
+| **Redelivery** | Runnable = `status='QUEUED' AND ready_at<=now()`. A claim is a lease (TTL 5 s, heartbeat 1 s). Expired leases are re-queued by the sweeper (every 0.25 s) and count as a failed attempt. Late results are rejected by the fencing token. |
+| **Recovery** | A restart with the same `WORKER_ID` reclaims its own leases immediately (0.34–0.42 s to resume); another worker takes over after the TTL (≈4.1 s). The job resumes at `next_step` with its persisted context. In-flight calls are marked `uncertain`. |
+| **Workload control** | `MAX_ACTIVE_STEPS`, `MAX_ACTIVE_PER_TENANT` (counted in the serialized claim), `MAX_QUEUED[_PER_TENANT]` (429 + `Retry-After`), weighted fair queueing + priority aging. Waiting jobs hold no slot. |
+
+**Message delivery settings** (required "for any stack"; the full table is in README §1.3):
+
+| Channel | Delivery | Settings |
+|---|---|---|
+| work items | at-least-once execution, exactly-once result commit | `LEASE_TTL_S=5`, `HEARTBEAT_S=1`, `SWEEP_INTERVAL_S=0.25`, per-step timeout / max attempts / backoff (0.5 s·2^(n-1), cap 8 s, ±20 % jitter) |
+| wake-ups (`NOTIFY`) | best-effort hint | polling fallback `POLL_INTERVAL_S=0.2` |
+| external events | durable on `202`, dedup by `event_id`, applied once in receipt order | event loop on `NOTIFY` + 0.2 s poll |
+| publication requests | at-least-once requests, exactly-once logical effect | `Idempotency-Key: publish:<job_id>`, 3 s timeout, 6 attempts |
 
 ---
 
@@ -83,40 +142,59 @@ The LLM simulator takes 0.3 s per call and the document tool 0.1 s.
 
 | scenario | final status | completion p50 / p95 s | ready → resumed p50 s | kill → loss detected p50 s | repeated LLM / tool / publish calls | uncertain calls | persisted steps re-run | publications (duplicates) | extra tokens |
 |---|---|---|---|---|---|---|---|---|---|
-| baseline (no failure) | 5× SUCCEEDED | 5.92 / 6.22 | – | – | 0 / 0 / 0 | 0 | 0 | 5 (0) | 0 |
-| worker exits right after committing `draft`; restart (same id) after 1 s | 5× SUCCEEDED | 8.24 / 10.63 | **0.45** | – | 0 / 0 / 0 | 0 | **0** | 5 (0) | 0 |
-| SIGKILL during the `draft` LLM call; same id restarts after 1 s | 5× SUCCEEDED | 9.10 / 9.41 | **0.42** | 1.65 (1 s down + startup) | 5 / 0 / 0 | 5 | 0 | 5 (0) | 3115 (≈623/job) |
-| SIGKILL during the `draft` LLM call; a *different* worker takes over | 5× SUCCEEDED | 11.35 / 11.45 | 3.49 | **4.14** (lease expiry) | 5 / 0 / 0 | 5 | 0 | 5 (0) | 3115 |
-| publication committed, ack lost (client timeout 3 s) | 5× SUCCEEDED | 9.27 / 9.60 | – | – | 0 / 0 / 5 | 0 | 0 | **5 (0)** | 0 |
-| publication committed, worker SIGKILLed before the ack | 5× SUCCEEDED | 7.35 / 7.52 | – | – | 0 / 0 / 5 | 5 | 0 | **5 (0)** | 0 |
-| *counterfactual:* lost ack, no idempotency key | 5× SUCCEEDED | 9.49 / 9.63 | – | – | 0 / 0 / 5 | 0 | 0 | **10 (5)** | 0 |
-| `draft` fails transiently twice, then succeeds | 5× SUCCEEDED | 7.69 / 7.72 | – | – | 10 failed / 0 / 0 | 0 | 0 | 5 (0) | 0 |
-| `draft` always fails transiently | 5× **FAILED** | 4.84 / 4.99 | – | – | 10 failed / 0 / 0 | 0 | 0 | 0 | 0 |
+| baseline (no failure) | 5× SUCCEEDED | 5.79 / 5.87 | – | – | 0 / 0 / 0 | 0 | 0 | 5 (0) | 0 |
+| worker exits right after committing `draft`; restart (same id) after 1 s | 5× SUCCEEDED | 7.81 / 8.50 | **0.34** | – | 0 / 0 / 0 | 0 | **0** | 5 (0) | 0 |
+| SIGKILL during the `draft` LLM call; same id restarts after 1 s | 5× SUCCEEDED | 8.92 / 9.12 | **0.39** | 1.64 (1 s down + startup) | 5 / 0 / 0 | 5 | 0 | 5 (0) | 3115 (≈623/job) |
+| SIGKILL during the `draft` LLM call; a *different* worker takes over | 5× SUCCEEDED | 10.99 / 11.29 | 3.40 | **4.08** (lease expiry) | 5 / 0 / 0 | 5 | 0 | 5 (0) | 3115 |
+| SIGKILL during a **tool** call (`get_document`, 2 s); same id restarts | 5× SUCCEEDED | 16.76 / 17.03 | **0.42** | 1.67 | 0 / **5** / 0 | 5 | 0 | 5 (0) | 0 |
+| publication committed, ack lost (client timeout 3 s) | 5× SUCCEEDED | 9.10 / 9.47 | – | – | 0 / 0 / 5 | 0 | 0 | **5 (0)** | 0 |
+| publication committed, worker SIGKILLed before the ack | 5× SUCCEEDED | 7.30 / 7.88 | – | – | 0 / 0 / 5 | 5 | 0 | **5 (0)** | 0 |
+| *counterfactual:* lost ack, no idempotency key | 5× SUCCEEDED | 9.29 / 9.51 | – | – | 0 / 0 / 5 | 0 | 0 | **10 (5)** | 0 |
+| `draft` fails transiently twice, then succeeds | 5× SUCCEEDED | 7.31 / 7.51 | – | – | 10 failed / 0 / 0 | 0 | 0 | 5 (0) | 0 |
+| `draft` always fails transiently | 5× **FAILED** | 4.97 / 5.22 | – | – | 10 failed / 0 / 0 | 0 | 0 | 0 | 0 |
+
+"Repeated calls" count calls for the same `(job, step_seq)` beyond the first. "10 failed" means
+the 2 failed attempts per job; these returned an error, so they consumed no tokens. In the tool
+scenario all its steps use the slow tool, so the baseline-relative completion time is larger.
 
 Completion-time overhead vs. baseline (p50):
 
 | scenario | overhead | what it consists of |
 |---|---|---|
-| kill between steps | +2.3 s | 1 s of injected downtime + process start + 0.45 s to resume |
-| kill during call, same id | +3.2 s | adds the re-run 2 s draft |
-| kill during call, other worker | +5.4 s | adds lease expiry |
-| lost ack | +3.4 s | the 3 s publish timeout + backoff |
+| kill between steps | +2.0 s | 1 s of injected downtime + process start + 0.34 s to resume |
+| kill during LLM call, same id | +3.1 s | adds the re-run 2 s draft |
+| kill during LLM call, other worker | +5.2 s | adds lease expiry |
+| lost ack | +3.3 s | the 3 s publish timeout + backoff |
 
 The exhausted job's terminal reason is
 `step draft exhausted 3/3 attempts; last error: TransientError: injected transient error (attempt 3)`.
-The observed gaps between attempts were 0.62 s and 1.05–1.26 s: backoff of 0.5 s·2^(n-1) ±20 % jitter,
+The observed gaps between attempts were 0.62 s and 0.84–1.26 s: backoff of 0.5 s·2^(n-1) ±20 % jitter,
 plus claim latency.
+
+**Cost of recovery.** Each crash during a call costs exactly one repeated call of that step:
+
+| | extra cost per crash |
+|---|---|
+| simulated `draft` | ≈623 tokens |
+| real `qwen3.8` `draft` | ≈1.4k tokens; $0 on the course server, ≈$0.0022 at gpt-4.1-mini prices for scale |
+
+Crashes between steps and lost acknowledgements cost **0** extra LLM calls.
+
+**Correlated logs.** `report/trace_example.txt` (from `scripts/trace_job.py`) shows the timeline of
+a lost-worker job and a lost-ack job across API, workers and the publication service. Every line
+carries job, `step#seq`, attempt, worker and `event_id`. Example: `w1 draft#8 att=1 step start` →
+`job requeued after worker loss` → `w2 draft#8 att=2 step start` → `publication created` (once).
 
 ### How each scenario works
 
 * **Terminated between steps.**
   * The step result, the new agent context and `status=QUEUED, next_step=review_decide` are one commit.
-  * After the crash the job is simply a runnable row. The restarted worker claimed it 0.45 s after it reported ready; that time is process warm-up plus first poll.
+  * After the crash the job is simply a runnable row. The restarted worker claimed it 0.34 s (p50) after it reported ready; that time is process warm-up plus first poll.
   * The `draft` step ran exactly once in all 5 runs (`step_runs`, `calls`).
 * **Terminated during an LLM call.**
   * The `calls` row is written *before* the request. After the crash it is marked `uncertain`: we cannot know whether the server finished the generation.
   * The step is retried under its retry policy, and the dead attempt counts toward `max_attempts`, so a crash-looping step still terminates.
-  * Detection: immediate if the same `WORKER_ID` restarts (it reclaims its previous incarnation's leases at startup), otherwise after `LEASE_TTL_S` (5 s, measured 4.1 s p50 because the last heartbeat preceded the kill).
+  * Detection: immediate if the same `WORKER_ID` restarts (it reclaims its previous incarnation's leases at startup), otherwise after `LEASE_TTL_S` (5 s, measured 4.1 s p50 because the last heartbeat preceded the kill). The same holds for tool calls: the interrupted `get_document` call is repeated once per crash.
 * **Side effect done, ack lost.**
   * The publication service committed the publication on attempt 1 and then never answered in time.
   * Attempt 2 carries the same key `publish:<job_id>`, so the service returns the *same* `publication_id` with `replayed=true`.
@@ -143,14 +221,17 @@ plus claim latency.
 | # | scenario | result |
 |---|---|---|
 | 1 | approval arrives on time | 10/10 SUCCEEDED, 10 publications |
-| 2 | approval never arrives (deadline 4 s) | 10/10 TIMED_OUT, "deadline … passed while waiting for approval". Timeout applied 0.18 s p50 / 0.34 s max after `deadline_at`. |
+| 2 | approval never arrives (deadline 4 s) | 10/10 TIMED_OUT, "deadline … passed while waiting for approval". Timeout applied 0.11 s p50 / 0.31 s max after `deadline_at`. |
 | 3 | same approval delivered 5× concurrently, then a 2nd logical approval and a late redelivery | 70 receipts, **50 rejected by `event_id`**, exactly **1** WAITING→QUEUED transition per job, 1 publication per job. The extra logical approval → `ignored_terminal`. |
 | 4 | approval after cancel (10) / after timeout (10) | states stay CANCELLED / TIMED_OUT; late approvals → `ignored_terminal`; 0 publications |
-| 5a | approve ∥ cancel fired together (random offsets 0–80 ms), competing with the publish step | interleavings seen: cancel first ×19, approve→cancel→publish-claim ×9, approve→publish-claim→cancel ×2. Final: 28 CANCELLED, 2 SUCCEEDED (cancel → `too_late_commit_point`). **0/30 rule violations.** |
+| 5a | approve ∥ cancel fired together (random offsets 0–80 ms), competing with the publish step | interleavings seen: cancel first ×17, approve→cancel→publish-claim ×11, approve→publish-claim→cancel ×2. Final: 28 CANCELLED, 2 SUCCEEDED (cancel → `too_late_commit_point`). **0/30 rule violations.** |
 | 5b | cancel timed to coincide with completion of a running `draft` step | cancel before the commit ×17 (draft result discarded), commit before the cancel ×13 (result kept, next state cancelled). All 30 CANCELLED, **0/30 violations**, no step result committed after a cancel's receipt. |
 | 6a | worker killed while the job waits; restart; approve | state, `approval_id` and `deadline_at` identical before/after; 3/3 SUCCEEDED |
-| 6b | deadline passes while the *only* worker is down | job stays WAITING_EVENT while no process is alive; TIMED_OUT **0.37 s** after the worker is ready |
+| 6b | deadline passes while the *only* worker is down | job stays WAITING_EVENT while no process is alive; TIMED_OUT **0.39 s** after the worker is ready |
 | 6c | approval received (durably) before the deadline while workers are down, processed after it | 3/3 SUCCEEDED: the event takes effect at its receipt time |
+| 7 | **rejection** with a comment → re-draft → new approval request → approve; and rejected twice | 10/10 re-drafted (`draft_version` 2) with a **new `approval_id`**. An approval using the old id → `stale_approval` (correlation), the new id → SUCCEEDED. Rejected twice (`MAX_REVISIONS=1`) → 10/10 FAILED "draft rejected by reviewer". 10 publications in total. |
+| 8 | approval delivered while the job is RUNNING (no approval requested yet) | 10/10 → `invalid_state` (no effect); the job later asked for approval normally and SUCCEEDED |
+| 9 | deadline expires while the job is still QUEUED (user has no slot) | 10/10 TIMED_OUT "… passed in queue", 0 steps started, applied 0.08 s p50 after `deadline_at`. The deadline covers queue time. |
 
 ### Cancellation (10 per state)
 
@@ -159,8 +240,8 @@ For cancels while RUNNING (a 5 s `draft` call in flight):
 
 | metric | p50 | p95 | max |
 |---|---|---|---|
-| cancel received → state `CANCELLED` | 0.023 s | 0.171 s | 0.273 s |
-| cancel received → in-flight step actually stopped (task cancelled, call `aborted`) | **0.048 s** | 0.196 s | 0.301 s |
+| cancel received → state `CANCELLED` | 0.022 s | 0.115 s | 0.188 s |
+| cancel received → in-flight step actually stopped (task cancelled, call `aborted`) | **0.045 s** | 0.141 s | 0.213 s |
 
 No step was started after a cancel's receipt.
 
@@ -168,14 +249,17 @@ No step was started after a cancel's receipt.
 
 | event → state transition latency | n | p50 | p95 | max |
 |---|---|---|---|---|
-| all applied events | 132 | **25.5 ms** | **40.0 ms** | 478 ms |
-| `approval.granted` | 34 | 24.5 ms | 260.8 ms | |
-| `job.cancel` | 98 | 25.9 ms | 37.0 ms | |
+| all applied events | 184 | **24.8 ms** | **36.6 ms** | 435 ms |
+| `approval.granted` | 56 | 22.8 ms | 101.1 ms | |
+| `approval.rejected` | 30 | 23.2 ms | 32.3 ms | |
+| `job.cancel` | 98 | 26.3 ms | 35.0 ms | |
 
 | counter | value |
 |---|---|
 | duplicate deliveries rejected by `event_id` | 50 |
-| events received but not applied: `ignored_terminal` (late after cancel/timeout/success) | 49 |
+| events received but not applied: `ignored_terminal` (late after cancel/timeout/success) | 47 |
+| events received but not applied: `stale_approval` (old `approval_id`) | 10 |
+| events received but not applied: `invalid_state` (approval while RUNNING) | 10 |
 | events received but not applied: `too_late_commit_point` | 2 |
 | transitions out of a terminal state | **0** |
 | transitions outside the allowed table | **0** |
@@ -299,6 +383,34 @@ per user every 0.5 s), per-job and per-step records are in `results/part3/<polic
 ![p95 waiting time per user](fig/wait_p95_by_user.png)
 
 ![active steps per user over time](fig/active_by_user.png)
+
+### 4.1 Do shares follow the configured weights? Does aging prevent starvation? (`experiments/part3_weights_aging.py`)
+
+**Weights.** Three users were permanently backlogged (40 jobs each, submitted interleaved) with
+4 slots. The per-user cap was raised to 4 so that only the weights decide. Share of step-seconds
+while all three were backlogged:
+
+| weights | measurement window | W3 share | W2 share | W1 share |
+|---|---|---|---|---|
+| 3 : 2 : 1 (configured 50.0 / 33.3 / 16.7 %) | 31.6 s | **49.8 %** | **33.8 %** | **16.4 %** |
+| 1 : 1 : 1 (control, configured 33.3 % each) | 34.3 s | 33.4 % | 33.3 % | 33.3 % |
+
+Measured shares are within 0.5 percentage points of the configured quotas. The virtual-time
+charge (EWMA estimate at dispatch, corrected by the measured duration at completion) tracks
+actual service.
+
+**Priority aging (starvation protection).** One user, one execution slot. A priority-0 job is
+submitted first, then a 40 s stream of 75 priority-9 jobs arrives at about 1.4× the capacity.
+
+| | low-priority job completed after | priority-9 jobs completed before it | stream ended after |
+|---|---|---|---|
+| aging on (+1 priority per 2 s of age) | **43.4 s** | 34 of 75 | 40.4 s |
+| aging off (`AGING_S_PER_PRIORITY=1e9`) | **92.5 s** | **75 of 75** (starved until the backlog drained) | 40.5 s |
+
+Without aging, the low-priority job (whose first step ran before the stream started) got no
+further step until every high-priority job was done. With aging, its effective priority overtook
+the newer high-priority work, and it finished while 41 high-priority jobs were still pending. In
+the multi-user case, starvation *across* users is prevented by virtual time (§4 Interpretation).
 
 ### Interpretation
 
@@ -424,7 +536,61 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
 
 ---
 
+## B. Requirements traceability (requirement → implementation → evidence)
+
+| Requirement (task file) | Implementation | Evidence |
+|---|---|---|
+| Choose and justify a stack; explain durable state, redelivery, recovery, workload control | Custom runtime on PostgreSQL | §A, README §1.1–1.2 |
+| Pin dependencies, document message delivery settings | `requirements.txt`, `pyproject.toml`, `postgres:16-alpine` | §A, README §1.3 |
+| Scenario: accept job → tools → LLM draft → approval → save + publish | `harness/steps.py` | §1 real runs; README §3 |
+| Agent chooses its next action at ≥1 step | `agent_decide` (read_doc vs draft), `review_decide` (approval vs complete) | real run decisions (§1) |
+| Bound steps and resource use | `MAX_AGENT_STEPS`, hard token budget, `max_docs`, `MAX_REVISIONS`, attempts, timeouts, deadline (≤19 steps/job) | README §3; `test_token_budget_is_a_hard_limit` |
+| ≥1 real-LLM run; real vs simulated reported separately | `experiments/real_llm_run.py` | §1 (real), §2–4 (sim) |
+| `job_id`, `tenant_id`, creation time, deadline; explicit priorities/limits | `jobs` columns; defaults in README §7 | `GET /jobs/{id}`, `report/cli_demo.txt` |
+| State and step results survive restarts | `jobs`, `step_results`; stateless workers | §2 (0 persisted steps re-run in 50 runs) |
+| Events: `event_id`, `job_id`, type, payload; format + rules in README | `events` table, `POST /jobs/{id}/events` | README §5; `test_event_body_job_id_must_match_url` |
+| Idempotent job creation | `UNIQUE(tenant_id, idempotency_key)` + request hash | `test_idempotent_job_creation` (10 concurrent), `cli_demo.txt` |
+| Create / status / event / cancel operations | HTTP API + `scripts/cli.py` | `report/cli_demo.txt` |
+| Logs correlating job, step, attempt, event | JSON logs; `scripts/trace_job.py` | `report/trace_example.txt` |
+| No secrets in the repo | `.env` git-ignored, `.env.example` | `git ls-files` |
+| **P1** steps + persisted results | 6 step types; one commit per step | README §3 table |
+| **P1** timeouts, attempts, delays; transient vs permanent | `config.py` policies; `llm.classify_http` | README §3; §2 transient rows |
+| **P1** idempotent external side effect | `harness/pubsvc.py` (Idempotency-Key, `409` on mismatch) | §2 lost-ack rows; `test_lost_ack_does_not_duplicate_publication` |
+| **P1** completed op, lost ack | `drop_ack` fault (timeout) and kill before the ack | §2: 10 runs, 0 duplicates; counterfactual 5/5 duplicates |
+| **P1** automatic resume, no manual change | reclaim-on-start, lease expiry | §2; `test_resume_after_*` |
+| **P1** 4 required experiments | `experiments/part1_recovery.py` | §2 table (tool-call and counterfactual added) |
+| **P1** metrics: resume time, completion with/without failure, repeated calls, duplicates, extra tokens/cost | `calls`, `step_runs`, `worker_incarnations` | §2 tables, cost paragraph |
+| **P1** repeated computation vs duplicate side effect; scoped exactly-once claims | | §2 "Guarantees achieved" |
+| **P2** waiting survives restarts and holds no slot | `WAITING_EVENT` holds no lease | §3 rows 6a–6c; `test_waiting_job_holds_no_execution_slot`, `test_wait_survives_restart` |
+| **P2** approve/reject via external interface; correlation via `approval_id` | `/approve`, `/reject`, `approval.*` events | §3 rows 1, 7; `test_rejection_redrafts_with_new_approval_id` |
+| **P2** event dedup; events in inappropriate state | PK `event_id`; outcomes `invalid_state`, `stale_approval`, `ignored_terminal` | §3 rows 3, 4, 8; counters table |
+| **P2** deadline incl. queue and approval time | sweeper + claim filter + receipt-time rule | §3 rows 2, 6b, 9 |
+| **P2** cancel while queued / running / waiting | `job.cancel` event, revoke notify | §3 cancellation table; `test_cancel_in_each_state[*]` |
+| **P2** race-resolution rule | row lock + effective times + commit point | README §5; §3 rows 5a/5b (0/60 violations); `test_cancel_racing_approval_follows_receipt_order` |
+| **P2** 6 required experiments | `experiments/part2_lifecycle.py` | §3 rows 1–6 (+7–9) |
+| **P2** cancellation boundaries | | §3 "Cancellation boundaries" |
+| **P2** metrics: latency p50/p95, dup/late events, invalid transitions, stop time | | §3 metric tables |
+| **P3** global + per-user concurrency limits | `engine.claim` | §4 (max 4 global, 2 per user in all `fair` runs); `test_concurrency_limits_respected` |
+| **P3** bounded admission with observable rejection | `engine.create_job` → 429 | §4 rejection table; `test_admission_limit_rejects_with_429` |
+| **P3** fair policy; priorities with anti-starvation | WFQ (virtual time) + aging | §4; §4.1 weights + aging experiment; `test_fair_scheduler_does_not_starve_light_tenant` |
+| **P3** comparison with shared FIFO, same resources and input | `SCHED_POLICY=fifo` | §4 tables and charts |
+| **P3** approval-waiting jobs hold no slot | | §4 (active steps at the limit while jobs wait); test above |
+| **P3** ≥3 users, 2 classes, 3 phases, a heavy user, ≥3 seeded runs per policy, n reported | `experiments/part3_load.py` (4 users, seeds 101–103) | §4 setup and tables |
+| **P3** all six metric groups | | §4 tables, `fig/*.png` |
+| **P3** step-boundary limitation explained | | §4 interpretation |
+| Deliverables: README, scripts, automated checks, report with environment, raw data, charts | | README §7; `tests/` (25); `results/`; this report |
+| The six report questions | | §5 |
+
 ## 6. Limitations and threats to validity
+
+* **Bugs found by the experiments (all fixed, each with a regression test):**
+  * READ COMMITTED snapshot race between a cancel and a claim (§3), test `test_cancel_racing_approval_follows_receipt_order`.
+  * An approval received before the deadline during an outage was still timed out (§3), test `test_approval_received_before_deadline_is_honoured_after_worker_outage`.
+  * Workers ran schema DDL at startup. A worker joining a loaded system deadlocked on the trigger's `ACCESS EXCLUSIVE` lock (found by the weights experiment). DDL is now applied only when the schema is missing; test `test_worker_can_join_a_busy_system`.
+
+  Results in this report were produced after the respective fixes. The Part 3 FIFO/fair/fair_wc
+  runs predate the DDL fix, but in those runs all workers started before any load, so the fix
+  does not affect them.
 
 * **Single PostgreSQL primary.** It is a single point of failure, and its throughput bounds the harness. Scheduling decisions are serialized by an advisory lock: fine for LLM-bound steps (claims take ~1 ms), not for millions of tiny tasks. HA would need streaming replication and failover; the guarantees hold as long as committed transactions survive.
 * **Timers need a live process.** Deadlines and lease expiry are enforced by worker sweepers. If *all* workers are down, a deadline is applied right after the first worker starts (0.37 s measured). The decision is still correct, because receipt times are durable.

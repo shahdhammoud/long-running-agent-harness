@@ -11,51 +11,58 @@
 
 | scenario | final status | completion p50 s | completion p95 s | ready→resume p50 s | kill→loss detected p50 s | repeated LLM calls | repeated tool calls | repeated publish calls | uncertain calls | persisted steps re-executed | publications | duplicate publications | extra tokens (sim, est.) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | SUCCEEDED×5 | 5.92 | 6.22 | – | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| kill_between_steps | SUCCEEDED×5 | 8.24 | 10.63 | 0.452 | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| kill_during_llm_same | SUCCEEDED×5 | 9.10 | 9.41 | 0.422 | 1.65 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
-| kill_during_llm_other | SUCCEEDED×5 | 11.35 | 11.45 | 3.490 | 4.14 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
-| lost_ack_timeout | SUCCEEDED×5 | 9.27 | 9.60 | – | – | 0 | 0 | 5 | 0 | 0 | 5 | 0 | 0 |
-| lost_ack_crash | SUCCEEDED×5 | 7.35 | 7.52 | – | – | 0 | 0 | 5 | 5 | 0 | 5 | 0 | 0 |
-| lost_ack_no_idem | SUCCEEDED×5 | 9.49 | 9.63 | – | – | 0 | 0 | 5 | 0 | 0 | 10 | 5 | 0 |
-| transient_recover | SUCCEEDED×5 | 7.69 | 7.72 | – | – | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| transient_exhaust | FAILED×5 | 4.84 | 4.99 | – | – | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| baseline | SUCCEEDED×5 | 5.79 | 5.87 | – | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| kill_between_steps | SUCCEEDED×5 | 7.81 | 8.50 | 0.335 | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| kill_during_llm_same | SUCCEEDED×5 | 8.92 | 9.12 | 0.392 | 1.64 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
+| kill_during_llm_other | SUCCEEDED×5 | 10.99 | 11.29 | 3.403 | 4.08 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
+| kill_during_tool_call | SUCCEEDED×5 | 16.76 | 17.03 | 0.417 | 1.67 | 0 | 5 | 0 | 5 | 0 | 5 | 0 | 0 |
+| lost_ack_timeout | SUCCEEDED×5 | 9.10 | 9.47 | – | – | 0 | 0 | 5 | 0 | 0 | 5 | 0 | 0 |
+| lost_ack_crash | SUCCEEDED×5 | 7.30 | 7.88 | – | – | 0 | 0 | 5 | 5 | 0 | 5 | 0 | 0 |
+| lost_ack_no_idem | SUCCEEDED×5 | 9.29 | 9.51 | – | – | 0 | 0 | 5 | 0 | 0 | 10 | 5 | 0 |
+| transient_recover | SUCCEEDED×5 | 7.31 | 7.51 | – | – | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| transient_exhaust | FAILED×5 | 4.97 | 5.22 | – | – | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-*transient_exhaust* terminal reason: `step draft exhausted 3/3 attempts; last error: TransientError: injected transient error (attempt 3)`; observed retry gaps (s): [[0.63, 1.05], [0.63, 1.06], [0.62, 1.26], [0.62, 1.05], [0.62, 1.26]]
+*transient_exhaust* terminal reason: `step draft exhausted 3/3 attempts; last error: TransientError: injected transient error (attempt 3)`; observed retry gaps (s): [[0.62, 1.05], [0.63, 1.05], [0.63, 1.26], [0.62, 1.26], [0.63, 0.84]]
 
-Completion-time overhead vs. baseline (p50): kill_between_steps +2.32 s, kill_during_llm_same +3.18 s, kill_during_llm_other +5.43 s, lost_ack_timeout +3.35 s, lost_ack_crash +1.42 s, lost_ack_no_idem +3.57 s, transient_recover +1.77 s, transient_exhaust +-1.08 s
+Completion-time overhead vs. baseline (p50): kill_between_steps +2.02 s, kill_during_llm_same +3.13 s, kill_during_llm_other +5.20 s, kill_during_tool_call +10.97 s, lost_ack_timeout +3.30 s, lost_ack_crash +1.51 s, lost_ack_no_idem +3.50 s, transient_recover +1.52 s, transient_exhaust +-0.82 s
 
 ## Part 2 — event-driven lifecycle (simulated; 10 reps, 30 race trials)
 
 | scenario | outcome | details |
 |---|---|---|
 | 1 approval on time | SUCCEEDED×10 | publications=10 |
-| 2 approval never arrives | TIMED_OUT×10 | timeout lateness after deadline p50=0.175 s, max=0.335 s |
+| 2 approval never arrives | TIMED_OUT×10 | timeout lateness after deadline p50=0.105 s, max=0.312 s |
 | 3 duplicate delivery | SUCCEEDED×10 | receipts=70, rejected duplicates=50, approval transitions/job=[1], publications/job=[1] |
 | 4 approval after cancel/timeout | after_cancel×10, after_timeout×10 → CANCELLED×10, TIMED_OUT×10 | late event outcomes: applied, ignored_terminal; publications=0 |
-| 5a approve ∥ cancel ∥ publish completion | approve<cancel<publish_claim×9, approve<publish_claim<cancel×2, cancel<approve×19 → CANCELLED×28, SUCCEEDED×2 | rule violations=0/30 |
+| 5a approve ∥ cancel ∥ publish completion | approve<cancel<publish_claim×11, approve<publish_claim<cancel×2, cancel<approve×17 → CANCELLED×28, SUCCEEDED×2 | rule violations=0/30 |
 | 5b cancel ∥ step completion | cancel<commit×17, commit<cancel×13 → CANCELLED×30 | rule violations=0/30 |
-| 6 restart while waiting | approval_received_before_deadline_processed_after×3, approve_after_restart×3, deadline_while_down×3 → SUCCEEDED×6, TIMED_OUT×3 | state preserved: True; timeout after restart p50=0.372 s |
+| 6 restart while waiting | approval_received_before_deadline_processed_after×3, approve_after_restart×3, deadline_while_down×3 → SUCCEEDED×6, TIMED_OUT×3 | state preserved: True; timeout after restart p50=0.386 s |
+| 7 rejection → re-draft → approve / rejected twice | reject_then_approve×10, rejected_twice×10 → FAILED×10, SUCCEEDED×10 | new approval_id after re-draft: True; outcomes: applied, stale_approval; draft_version on 2nd request=[2]; publications=10 |
+| 8 approval while RUNNING (no request yet) | SUCCEEDED×10 | outcomes: applied, invalid_state |
+| 9 deadline expires while QUEUED | TIMED_OUT×10 | steps started=0; lateness p50=0.077 s; reason: `217035+00:00 passed in queue` |
 
 **Cancellation** (from QUEUED / RUNNING / WAITING_EVENT): QUEUED×10, RUNNING×10, WAITING_EVENT×10 → CANCELLED×30
 
 | metric (cancel while RUNNING, n=10) | p50 | p95 | max |
 |---|---|---|---|
-| cancel event → CANCELLED state (s) | 0.023 | 0.171 | 0.273 |
-| cancel event → in-flight step actually stopped (s) | 0.048 | 0.196 | 0.301 |
+| cancel event → CANCELLED state (s) | 0.022 | 0.115 | 0.188 |
+| cancel event → in-flight step actually stopped (s) | 0.045 | 0.141 | 0.213 |
 
 Steps started after a cancel: 0; in-flight call outcomes: ['aborted']
 
 | event → state transition latency | n | p50 ms | p95 ms | max ms |
 |---|---|---|---|---|
-| all applied events | 132 | 25.5 | 40.0 | 478.5 |
-| approval.granted | 34 | 24.5 | 260.8 |  |
-| job.cancel | 98 | 25.9 | 37.0 |  |
+| all applied events | 184 | 24.8 | 36.6 | 435.3 |
+| approval.granted | 56 | 22.8 | 101.1 |  |
+| approval.rejected | 30 | 23.2 | 32.3 |  |
+| job.cancel | 98 | 26.3 | 35.0 |  |
 
 | counter | value |
 |---|---|
 | duplicate deliveries rejected by event_id | 50 |
-| events not applied: ignored_terminal | 49 |
+| events not applied: ignored_terminal | 47 |
+| events not applied: invalid_state | 10 |
+| events not applied: stale_approval | 10 |
 | events not applied: too_late_commit_point | 2 |
 | transitions out of a terminal state | 0 |
 | transitions not in the allowed set | 0 |
@@ -149,3 +156,15 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 ![wait](fig/wait_p95_by_user.png)
 
 ![active](fig/active_by_user.png)
+
+### Part 3 supplement — weights and priority aging
+
+| weights | window s | share W3 % | share W2 % | share W1 % | configured % |
+|---|---|---|---|---|---|
+| {'W3': 3, 'W2': 2, 'W1': 1} | 31.6 | 49.8 | 33.8 | 16.4 | 50.0 / 33.3 / 16.7 |
+| {'W3': 1, 'W2': 1, 'W1': 1} | 34.3 | 33.4 | 33.3 | 33.3 | 33.3 / 33.3 / 33.3 |
+
+| aging s/priority | low job completed after s | high jobs done before it | high jobs submitted | stream ended after s |
+|---|---|---|---|---|
+| 2.0 | 43.4 | 34 | 75 | 40.4 |
+| 1000000000.0 | 92.5 | 75 | 75 | 40.5 |

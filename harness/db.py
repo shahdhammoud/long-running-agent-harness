@@ -26,15 +26,22 @@ async def connect() -> asyncpg.Connection:
     return conn
 
 
-async def init_schema(conn: asyncpg.Connection) -> None:
+async def init_schema(conn: asyncpg.Connection, force: bool = False) -> None:
+    """Apply schema.sql once. Processes that start while others are running must not run DDL:
+    DROP/CREATE TRIGGER takes an ACCESS EXCLUSIVE lock on `jobs` and deadlocks with live
+    transactions (found when a 2nd worker joined a loaded system)."""
+    present = await conn.fetchval("""SELECT to_regclass('pub.requests') IS NOT NULL AND EXISTS
+                                     (SELECT 1 FROM pg_trigger WHERE tgname = 'jobs_guard')""")
+    if present and not force:
+        return
     async with conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock(7001)")
         await conn.execute(SCHEMA.read_text())
 
 
 async def reset_all(conn: asyncpg.Connection) -> None:
-    """Testing/experiments only: wipe all data."""
-    await init_schema(conn)
+    """Testing/experiments only: wipe all data (and re-apply the schema; nothing else is running)."""
+    await init_schema(conn, force=True)
     await conn.execute("""TRUNCATE jobs, step_runs, step_results, events, event_receipts, transitions,
                           calls, reports, admissions, workers, worker_incarnations, tenants,
                           pub.publications, pub.requests CASCADE""")

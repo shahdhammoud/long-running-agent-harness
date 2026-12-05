@@ -9,23 +9,54 @@ cancellation, and schedules many users' work fairly under overload.
 
 ---
 
-## 1. Stack choice: "your choice", a custom runtime on PostgreSQL
+## 1. Stack choice: "your choice", a custom event-driven runtime on PostgreSQL
 
-| Need | How it is provided |
-|---|---|
-| Durable state | PostgreSQL 16 (`docker-compose.yml`). Job state, persisted step results, the event inbox, timers, leases and the audit log are all tables. |
-| Redelivery of work | The **table is the queue**. A runnable job is a row with `status='QUEUED' AND ready_at <= now()`. Workers claim it in a transaction (`FOR UPDATE SKIP LOCKED`, under an advisory lock that makes every scheduling decision atomic). A claim is a **lease** (`lease_token`, `lease_expires_at`) that the worker heartbeats. If the worker dies, the lease expires and the sweeper re-queues the job. |
-| Recovery | Workers are stateless. A restarted worker with the same `WORKER_ID` reclaims its previous incarnation's leases immediately; any other worker reclaims them after `LEASE_TTL_S`. |
-| Consistency of state update + "next event" | There is **no separate broker**, so there is no dual write. The step result, new context, next state and the job becoming runnable again are committed in **one transaction**. `NOTIFY` (transactional, sent only on commit) wakes workers; polling every `POLL_INTERVAL_S` is the fallback if a notification is lost. |
-| Timers | `ready_at` (retry backoff) and `deadline_at` are columns. The sweeper and the claim query evaluate them against DB time (`clock_timestamp()`), so they survive restarts. |
-| Workload control | Global and per-tenant concurrency limits, plus queue-admission limits, are checked inside the same serialized transactions. |
+### 1.1 Decision and justification
 
-**Why not Temporal or FastStream+RabbitMQ?** The grading focuses on *how* durability, dedup, races
-and fairness are achieved. With one transactional store, every guarantee is a SQL predicate under
-a row lock. That makes the guarantees easy to show, test and reason about: no outbox relay, no
-broker/DB dual write, and no ack-timeout tuning. The cost: throughput is bounded by one Postgres
-primary. That is far above what LLM-bound jobs need here: claims take about 1 ms, and steps take
-0.1–10 s. Section 7 lists the remaining limitations.
+The harness is a **custom runtime whose only infrastructure is PostgreSQL 16**:
+
+* the job table is the work queue;
+* row locks are the serialization mechanism;
+* leases with heartbeats provide failure detection;
+* `LISTEN/NOTIFY` provides low-latency wake-ups.
+
+Why not the two suggested options:
+
+| Criterion | FastStream + RabbitMQ + PostgreSQL | Temporal | **Chosen: PostgreSQL-only runtime** |
+|---|---|---|---|
+| Consistency between a state update and "publishing the next event" | Two systems, so a dual write. Needs a transactional outbox, a relay process, and consumer dedup because the relay can re-publish. | Solved by the engine (history + task queues). | **Solved by construction.** The state update *is* the next work item (the job row becomes `QUEUED`), committed in one transaction. No outbox, no relay. |
+| Redelivery of unfinished work | Broker redelivers unacked messages (ack timeouts, `x-delivery-limit`). Must be tuned against long LLM calls; a long call either blocks redelivery or triggers a duplicate. | Activity retries, heartbeat and start-to-close timeouts. | **Leases:** a claim gives `lease_expires_at` (TTL 5 s) renewed by a 1 s heartbeat. Expiry re-queues the job; the TTL is independent of how long a call takes. |
+| Late results from a "dead" worker | Must be filtered by hand (idempotent consumers). | Engine discards them. | **Fencing token:** a result commits only if `lease_token` still matches (`WHERE lease_token=$1 AND status='RUNNING'`). |
+| Timers (backoff, deadlines, approval wait) | Need delayed-message plugins or an external scheduler, plus state reconciliation. | Durable timers. | Plain columns (`ready_at`, `deadline_at`) evaluated against DB time. They survive restarts by construction. |
+| Per-user concurrency limits, weighted fairness, admission control | Hard: needs a per-tenant queue topology and a custom dispatcher with a global view. | Not built in (task-queue rate limits only); a custom scheduler is still needed. | One SQL query with a global view, serialized by an advisory lock: `ORDER BY vtime`, cap check, queue-length check. |
+| Event dedup, correlation, race rule | Hand-written in both alternatives. | Signals are not deduplicated by business id; races handled in workflow code. | Primary key on `event_id`; the race rule is enforced under the job row lock (one place to reason about). |
+| Determinism constraints | none | Workflow code must be deterministic; LLM calls must be Activities. | none |
+| Moving parts to run and reproduce | Broker + DB + app | Temporal server + its DB + workers | **One DB container + Python processes** |
+| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 24 automated tests plus failure-injection experiments (which did find and fix a real race). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
+
+The deciding argument: the assignment grades *how* durability, deduplication, races and fairness
+are achieved. With a single transactional store every guarantee is an explicit SQL predicate under
+a lock, so each one can be pointed to, tested and measured. Throughput is not a constraint for this
+workload: a claim takes about 1 ms, while steps take 0.1–10 s (real LLM: ~1–6 s).
+
+### 1.2 How the four required properties are provided
+
+| Property | Mechanism | Where |
+|---|---|---|
+| **Durable state** | Every job's status, next step, attempt, agent memory (`context`), lease, approval correlation and deadline live in `jobs`. Step outputs live in `step_results(job_id, step_seq)`. Events, transitions and external calls each have their own table. `fsync=on`, `synchronous_commit=on`. Workers keep nothing durable in memory. | `harness/schema.sql` |
+| **Redelivery** | A runnable job is the row predicate `status='QUEUED' AND ready_at<=now()`. It stays runnable until a step commit or a terminal transition changes it, so work cannot be lost. A crashed or stalled holder loses the lease. The sweeper (every 0.25 s, in every worker) re-queues expired leases and counts the lost attempt. | `engine.claim`, `engine.expire_leases` |
+| **Recovery** | Workers are stateless and resume from the DB: the job resumes at `next_step` with the persisted `context`. A restarted worker with the same `WORKER_ID` reclaims its previous incarnation's leases at startup (no TTL wait); any other worker takes over after the TTL. Calls in flight at the crash are marked `uncertain`. No manual state change is ever needed. | `engine.reclaim_own`, `engine.requeue_lost` |
+| **Workload control** | Global limit `MAX_ACTIVE_STEPS` and per-tenant limit `MAX_ACTIVE_PER_TENANT`, both counted inside the serialized claim transaction. Admission limits `MAX_QUEUED` / `MAX_QUEUED_PER_TENANT` give an observable `429` + `Retry-After` and are logged in `admissions`. A weighted-fair policy with priority aging. Waiting jobs hold no slot. | `engine.claim`, `engine.create_job` |
+
+### 1.3 Message delivery settings
+
+| Channel | Semantics | Settings |
+|---|---|---|
+| **Work items** (job rows) | At-least-once *execution* of a step; exactly-once *commit* of its result (fencing + PK). | Claim: `FOR UPDATE SKIP LOCKED` under `pg_advisory_xact_lock`. Lease TTL `LEASE_TTL_S=5`, heartbeat `HEARTBEAT_S=1`, sweeper `SWEEP_INTERVAL_S=0.25`. |
+| **Wake-ups** (`NOTIFY jobs/events/revoked`) | Hints only: transactional (sent on commit), at-most-once, may be lost. | Fallback polling every `POLL_INTERVAL_S=0.2`. Correctness never depends on a notification. |
+| **"Ack" of a step** | The commit of the step transaction. Before it, the step is retried; after it, never re-run. | Retry policy per step (section 3): timeout, max attempts, exponential backoff 0.5 s·2^(n-1) capped at 8 s, ±20 % jitter. A lost worker counts as an attempt (bounds crash loops). |
+| **External events** (HTTP → `events` inbox) | Durable on `202`; deduplicated by `event_id` (redelivery → `200 duplicate`); applied exactly once, in receipt order per job, before any new step of the job. | Event loop wakes on `NOTIFY events` and polls every 0.2 s. Every receipt is logged (`event_receipts`). |
+| **Outbound side effect** (publication service) | At-least-once requests, exactly-once *logical* effect via `Idempotency-Key: publish:<job_id>`. | Client timeout 3 s, 6 attempts, same backoff; a lost ack is retried and the service replays the existing publication. |
 
 ### Pinned dependencies
 `requirements.txt` (exact pins, Python 3.12) and `pyproject.toml` (same pins). Postgres: image
@@ -57,7 +88,8 @@ built from a local package cache with exactly these versions.
 | `harness/pubsvc.py` | Test publication service with idempotency keys and `drop_ack` / `error_503` faults |
 | `harness/api.py`, `scripts/cli.py` | HTTP API and CLI |
 | `experiments/*.py` | Reproducible experiments (Part 1/2/3, real LLM) and the analysis script |
-| `tests/test_guarantees.py` | Automated checks of the key guarantees |
+| `tests/test_guarantees.py` | Automated checks of the key guarantees (25 tests) |
+| `scripts/trace_job.py`, `scripts/cli_demo.sh` | Correlated per-job log timeline; CLI end-to-end demo |
 
 ## 3. The agent and its steps
 
@@ -74,15 +106,33 @@ fetch_docs ─► agent_decide ◄──► read_doc            (LLM chooses: re
 * **Decision points:**
   * `agent_decide` chooses between a tool call and drafting.
   * `review_decide` chooses between requesting approval and completing. In `approval=auto` mode the LLM decides; `required` and `none` are fixed policies.
-* **Bounds:**
-  * `MAX_AGENT_STEPS` (8) decisions per job.
-  * Token budget `MAX_JOB_TOKENS` (60k): at 70 % of it the agent is forced to draft.
-  * `max_docs`, `MAX_REVISIONS` (1).
-  * A per-step timeout and maximum attempt count.
-  * The job deadline.
-* **What is persisted between steps:** each step's output goes to `step_results(job_id, step_seq)`.
-  The agent memory (`jobs.context`: document list, extracted notes, decisions, draft, approval) is
-  updated in the same transaction. A step whose result is committed is never executed again.
+* **Bounds** (all enforced in code; defaults can be changed through env):
+
+  | resource | bound |
+  |---|---|
+  | agent decisions | `MAX_AGENT_STEPS` = 8 per job; after that `write_draft` is forced |
+  | documents read | `max_docs` (default 5) |
+  | drafts | 1 + `MAX_REVISIONS` (1) = 2 |
+  | tokens | `MAX_JOB_TOKENS` = 60 000 per job. At 70 % the agent is forced to draft; at 100 % any further LLM call fails the job permanently (`token budget exhausted`). |
+  | attempts | per-step `max_attempts` (3–6); a lost worker counts as an attempt |
+  | time | per-step timeout, capped by the remaining deadline; the job deadline covers queue, run and approval time |
+  | steps per job | at most 1 + 8 decisions + 5 reads + 2 × (draft + review) + publish = **19** |
+  | LLM calls per job | at most 19 × 3 attempts (≈57); in practice 12 |
+
+* **What is persisted after each step** (one transaction: the `step_results` row + the `jobs.context` update):
+
+  | step | persisted result | context after the step |
+  |---|---|---|
+  | `fetch_docs` | document list (ids, titles) | `docs`, empty `notes` |
+  | `agent_decide` | the decision `{action, doc_id}` (or `forced` reason) | `decisions[]`, `pending_doc` |
+  | `read_doc` | `doc_id`, extracted facts | `notes[doc_id]` |
+  | `draft` | draft version, length | `draft`, `draft_version` |
+  | `review_decide` | decision `request_approval` / `complete` | `review_decision`; `approval_id` issued on the job row |
+  | (approval event) | – (the event row is the record) | `approval` or `feedback` + `revisions` |
+  | `publish` | `publication_id`, `replayed`, report sha256 | `publication`; the report itself is in `reports` |
+
+  A step whose result is committed is never executed again (fenced commit + primary key on
+  `(job_id, step_seq)`).
 
 ### Retry policy (defaults; env-overridable as `STEP_<NAME>_TIMEOUT_S`, `_MAX_ATTEMPTS`, …)
 
@@ -261,7 +311,10 @@ WORKER_ID=w1 .venv/bin/python -m harness.worker
 .venv/bin/python experiments/part2_lifecycle.py 30     # approvals, deadlines, duplicates, races, restarts
 .venv/bin/python experiments/part3_load.py all 101 102 103   # FIFO vs fair, 3 seeds each (~35 min)
 .venv/bin/python experiments/part3_load.py policy fair_wc 101 102 103   # work-conserving ablation (~17 min)
+.venv/bin/python experiments/part3_weights_aging.py   # weights 3:2:1 vs share; priority aging on/off (~4 min)
 .venv/bin/python experiments/judge_reports.py          # optional: quality check of the real reports by a judge model
+bash scripts/cli_demo.sh                               # CLI end to end (needs a running stack)
+.venv/bin/python scripts/trace_job.py <job_id>         # correlated timeline from all components' logs
 .venv/bin/python experiments/analyze.py                # -> report/tables.md, report/fig/*.png
 ```
 

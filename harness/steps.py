@@ -77,6 +77,10 @@ class StepContext:
             await asyncio.sleep(3600)  # exceeds the step timeout -> TimeoutError -> transient
 
     async def llm(self, purpose: str, system: str, user: str, max_tokens: int) -> str:
+        # Hard resource bound: no LLM call once the job's token budget is spent.
+        budget = settings().max_job_tokens
+        if self.tokens_used >= budget:
+            raise PermanentError(f"token budget exhausted ({self.tokens_used}/{budget} tokens)")
         llm = get_llm(self.llm_kind)
         delay_key = {"draft": "draft_delay_s"}.get(purpose)
         sim = dict(self.sim)

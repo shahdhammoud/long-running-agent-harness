@@ -326,3 +326,60 @@ def test_cancel_racing_approval_follows_receipt_order(stack):
             assert final == "CANCELLED" and publications(jid) == 0
         else:
             assert final == "SUCCEEDED" and publications(jid) == 1
+
+
+def test_token_budget_is_a_hard_limit(stack):
+    stack.kill("w1")
+    stack.start_worker("w1", env={"MAX_JOB_TOKENS": "50"})
+    c = c_(stack)
+    jid = new_job(c)
+    j = wait_status(c, jid, ("SUCCEEDED", "FAILED"))
+    assert j["status"] == "FAILED" and "token budget exhausted" in j["terminal_reason"]
+    assert publications(jid) == 0
+
+
+def test_waiting_job_holds_no_execution_slot(stack):
+    stack.kill("w1")
+    stack.start_worker("w1", env={"MAX_ACTIVE_STEPS": "1"})
+    c = c_(stack)
+    waiting, _ = _waiting_job(c)                       # occupies no slot while waiting
+    other = new_job(c)
+    assert wait_status(c, other, ("SUCCEEDED", "FAILED"))["status"] == "SUCCEEDED"
+    assert c.get(f"/jobs/{waiting}").json()["status"] == "WAITING_EVENT"
+
+
+def test_rejection_redrafts_with_new_approval_id(stack):
+    c = c_(stack)
+    jid, aid1 = _waiting_job(c)
+    c.post(f"/jobs/{jid}/reject", json={"approval_id": aid1, "comment": "add risks"})
+    j2 = wait_until(lambda: (lambda j: j if j["status"] == "WAITING_EVENT"
+                             and j["approval_request"]["approval_id"] != aid1 else None)(c.get(f"/jobs/{jid}").json()))
+    assert j2["approval_request"]["draft_version"] == 2
+    c.post(f"/jobs/{jid}/approve", json={"approval_id": aid1, "event_id": "old-id"})   # stale correlation
+    wait_until(lambda: q("SELECT outcome FROM events WHERE event_id='old-id'")[0]["outcome"])
+    assert q("SELECT outcome FROM events WHERE event_id='old-id'")[0]["outcome"] == "stale_approval"
+    c.post(f"/jobs/{jid}/reject", json={"approval_id": j2["approval_request"]["approval_id"], "comment": "no"})
+    j = wait_status(c, jid, ("FAILED", "SUCCEEDED"))
+    assert j["status"] == "FAILED" and "rejected" in j["terminal_reason"]     # MAX_REVISIONS=1 exhausted
+
+
+def test_event_body_job_id_must_match_url(stack):
+    c = c_(stack)
+    jid, aid = _waiting_job(c)
+    r = c.post(f"/jobs/{jid}/events", json={"event_id": "x1", "job_id": str(uuid.uuid4()), "type": "approval.granted",
+                                            "payload": {"approval_id": aid}})
+    assert r.status_code == 400
+    r = c.post(f"/jobs/{jid}/events", json={"event_id": "x2", "job_id": jid, "type": "approval.granted",
+                                            "payload": {"approval_id": aid}})
+    assert r.status_code == 202
+    assert wait_status(c, jid, "SUCCEEDED")["status"] == "SUCCEEDED"
+
+
+def test_worker_can_join_a_busy_system(stack):
+    """Regression: a worker starting under load must not run DDL (deadlocked before the fix)."""
+    c = c_(stack)
+    jids = [new_job(c, sim={"llm_delay_s": 0.1}) for _ in range(10)]
+    for w in ("w2", "w3"):
+        stack.start_worker(w)
+    for j in jids:
+        assert wait_status(c, j, ("SUCCEEDED", "FAILED"), timeout=120)["status"] == "SUCCEEDED"

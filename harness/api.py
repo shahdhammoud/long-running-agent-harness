@@ -102,11 +102,14 @@ async def history(job_id: uuid.UUID):
 
 class EventIn(BaseModel):
     event_id: str
+    job_id: uuid.UUID | None = None      # optional in the body; must match the URL when given
     type: str
     payload: dict[str, Any] = {}
 
 
 async def _submit(job_id: uuid.UUID, ev: EventIn):
+    if ev.job_id is not None and ev.job_id != job_id:
+        raise HTTPException(400, "job_id in body does not match the URL")
     async with _pool.acquire() as c:
         res = await engine.submit_event(c, job_id, ev.event_id, ev.type, ev.payload)
     if not res["accepted"]:
