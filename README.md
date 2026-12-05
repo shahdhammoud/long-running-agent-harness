@@ -7,6 +7,33 @@ cancellation, and schedules many users' work fairly under overload.
 * **Report with measurements and answers to the assignment questions:** [`report/REPORT.md`](report/REPORT.md)
 * **Raw measurements:** `results/*.json`. Generated tables: `report/tables.md`. Charts: `report/fig/`.
 
+### What running it needs
+
+I kept the setup small: Docker (for one PostgreSQL container) and Python 3.12. The tests and the
+three main experiments use a deterministic LLM/tool simulator, so they need **no API key and no
+VPN**. The full test suite takes about 3 minutes (setup details in §7):
+
+```bash
+docker compose up -d
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+PYTHONPATH=. .venv/bin/python -m pytest -q tests          # 26 tests
+```
+
+The only part that calls a real model is the real-LLM run (`experiments/real_llm_run.py`). I ran it
+against the course Qwen server, which is reachable only over the university VPN; its measurements
+are committed in `results/real_llm_run.json` and discussed in Report §1. It works with any
+OpenAI-compatible endpoint by changing `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env`.
+
+Where each part of the assignment is covered:
+
+| Area | Report | Code / tests |
+|---|---|---|
+| Recovery and idempotency | §2 | `harness/worker.py`, `harness/engine.py`, `experiments/part1_recovery.py` |
+| Event-driven lifecycle | §3 | `harness/engine.py` (events, deadlines), `experiments/part2_lifecycle.py` |
+| Backpressure and scheduling | §4 | `harness/engine.py` (`claim`, admission), `experiments/part3_load.py`, `part3_weights_aging.py` |
+| Answers to the six questions | §5 | |
+| Requirement-by-requirement evidence | §B | `tests/test_guarantees.py` |
+
 ---
 
 ## 1. Stack choice: "your choice", a custom event-driven runtime on PostgreSQL
