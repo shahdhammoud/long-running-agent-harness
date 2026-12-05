@@ -20,8 +20,8 @@ the **real model** and with the **simulator** are reported separately.
   * Event → transition latency is 24.8 ms p50 / 36.6 ms p95. Cancel → in-flight work stopped takes 45 ms p50.
 * **Scheduling (Part 3)**
   * Limits held in all 9 runs.
-  * Fair queueing cut light users' p95 wait from about 45 s (FIFO) to 7–16 s, with 0 rejections and 0 timeouts for them.
-  * The cost lands on the overloading user, plus a 16 % throughput loss from the hard per-user cap. The work-conserving variant recovers most of that throughput.
+  * Fair queueing cut light users' p95 wait from 45–52 s (FIFO) to 4–17 s, with 0 rejections and 0 timeouts for them.
+  * The cost lands on the overloading user, plus an 18 % throughput loss from the hard per-user cap. The work-conserving variant recovers more than half of that loss.
   * With weights 3:2:1 the measured shares were 49.8 / 33.8 / 16.4 %. Priority aging completed a starved low-priority job at 43 s instead of 92 s.
 * **Real model:** the full lifecycle ran against the course Qwen server, including a SIGKILL during a real LLM call. A separate judge model scored both reports 5/5.
 * **Verification:** 26 automated tests; a requirement-by-requirement traceability matrix with evidence is in §B.
@@ -347,30 +347,30 @@ waiting is excluded). p95 per user and class:
 
 | user / class | fifo p95 (n) | fair p95 (n) | fair_wc p95 (n) |
 |---|---|---|---|
-| A short (heavy user) | 48.4 s (197) | 55.0 s (117) | 54.4 s (150) |
-| A long | 45.8 s (96) | 73.6 s (79) | 67.9 s (87) |
-| B short | 46.2 s (73) | **11.6 s** (75) | **8.2 s** (75) |
-| B long | 44.7 s (25) | **7.4 s** (26) | **6.5 s** (26) |
-| C short | 46.7 s (59) | **14.6 s** (59) | **11.3 s** (59) |
-| C long | 43.8 s (25) | **13.1 s** (25) | **13.0 s** (25) |
-| D short | 49.3 s (50) | **15.9 s** (54) | **14.5 s** (54) |
-| D long | 48.5 s (27) | **16.3 s** (27) | **18.7 s** (27) |
+| A short (heavy user) | 49.6 s (195) | 49.5 s (109) | 52.7 s (148) |
+| A long | 46.3 s (98) | 75.2 s (79) | 68.2 s (84) |
+| B short | 46.4 s (74) | **11.1 s** (75) | **7.7 s** (75) |
+| B long | 45.2 s (25) | **6.5 s** (26) | **4.4 s** (26) |
+| C short | 49.0 s (59) | **13.1 s** (59) | **12.0 s** (59) |
+| C long | 45.6 s (25) | **14.1 s** (25) | **14.1 s** (25) |
+| D short | 51.5 s (51) | **15.7 s** (54) | **17.3 s** (54) |
+| D long | 50.7 s (26) | **15.8 s** (27) | **16.4 s** (27) |
 
-For the light users the medians are 0.2–1.7 s under both fair policies, versus 9–23 s under FIFO.
+For the light users the medians are 0.2–1.9 s under both fair policies, versus 10–24 s under FIFO.
 
 | per policy (3 runs) | fifo | fair | fair_wc |
 |---|---|---|---|
 | jobs submitted | 632 | 632 | 632 |
-| rejected at admission (429): A / B+C+D | 73 / **7** | 124 / **0** | 109 / **0** |
-| timed out (deadline incl. queue time): A / B+C+D | 0 / 0 | **46** / 0 | 20 / 0 |
-| succeeded | 552 | 462 | 503 |
-| throughput (succeeded / makespan), mean of runs | **0.889 jobs/s** | 0.749 jobs/s | 0.851 jobs/s |
+| rejected at admission (429): A / B+C+D | 73 / **6** | 129 / **0** | 114 / **0** |
+| timed out (deadline incl. queue time): A / B+C+D | 0 / 0 | **49** / 0 | 20 / 0 |
+| succeeded | 553 | 454 | 498 |
+| throughput (succeeded / makespan), mean of runs | **0.885 jobs/s** | 0.727 jobs/s | 0.812 jobs/s |
 | max active steps (global limit 4) | 4 | 4 | 4 |
 | max concurrent steps of one user (cap 2) | 4 | **2** | 4 (borrowing) |
-| max queue length (runnable jobs) | 57 | 52 | 51 |
-| max age of the oldest unstarted job | 52.1 s | 79.0 s | 74.8 s |
-| A's share of step-seconds during contention (burst → queue empty) | 60.5 % | 48.5 % | 52.9 % |
-| B / C / D share during contention | 13.5 / 11.5 / 14.6 % | 18.0 / 14.5 / 19.0 % | 16.2 / 12.8 / 18.0 % |
+| max queue length (runnable jobs) | 58 | 51 | 51 |
+| max age of the oldest unstarted job | 55.2 s | 84.4 s | 70.5 s |
+| A's share of step-seconds during contention (burst → queue empty) | 60.8 % | 48.7 % | 52.1 % |
+| B / C / D share during contention | 13.9 / 11.5 / 13.9 % | 17.8 / 14.5 / 19.0 % | 16.6 / 12.7 / 18.6 % |
 
 Per-run tables (all 9 runs) are in [`tables.md`](tables.md). Raw samples (queue length, active steps
 per user every 0.5 s), per-job and per-step records are in `results/part3/<policy>_<seed>.json`.
@@ -413,35 +413,35 @@ the multi-user case, starvation *across* users is prevented by virtual time (§4
 
 * **Bounded resources.**
   * In all 9 runs, the number of concurrently executing steps never exceeded 4. Under `fair` no user ever had more than 2, as computed from the recorded step intervals.
-  * Admission bounded accepted work: at most 57 runnable jobs.
+  * Admission bounded accepted work: at most 58 runnable jobs.
   * Excess load was rejected with an observable `429 {"error": "rejected_tenant_queue" | "rejected_global_queue"}` + `Retry-After`, and logged in `admissions`.
-  * Jobs waiting for approval (up to 4 at a time) held no slot. Active steps stayed at the limit while they waited.
+  * Jobs waiting for approval (up to 5 at a time) held no slot. Active steps stayed at the limit while they waited.
 * **FIFO couples everyone to the heavy user.**
-  * During A's burst the shared queue fills with A's jobs, and B/C/D wait as long as A: about 44–49 s p95, against 1–10 s of actual work.
+  * During A's burst the shared queue fills with A's jobs, and B/C/D wait as long as A: about 45–52 s p95, against 1–10 s of actual work.
   * Light users are even rejected (7 times) once A's burst fills the *global* queue.
   * A gets 60 % of the capacity during contention.
   * FIFO maximizes throughput and minimizes the worst-case age: no job timed out, and nothing waits longer than the queue drain time.
 * **Fair scheduling isolates light users.**
-  * Their p95 wait falls by 3–6×, and the medians are 0.2–1.7 s (sub-second for short jobs).
+  * Their p95 wait falls by 3–10×, and the medians are 0.2–1.9 s (sub-second for short jobs).
   * None of their jobs were rejected or timed out.
-  * Under max-min fairness a user that asks for less than its share gets everything it asks for. B/C/D never had enough demand to use their share, so the heavy user received the remainder (≈49–53 %, not a quarter).
-  * **The cost lands entirely on the user causing the overload:** A's waits grow, 20–46 of A's jobs hit their deadline, and more of A's jobs are rejected (its own queue stays full longer).
+  * Under max-min fairness a user that asks for less than its share gets everything it asks for. B/C/D never had enough demand to use their share, so the heavy user received the remainder (≈49–52 %, not a quarter).
+  * **The cost lands entirely on the user causing the overload:** A's long-job waits grow, 20–49 of A's jobs hit their deadline, and more of A's jobs are rejected (its own queue stays full longer).
 * **Hard cap vs. work-conserving.**
-  * With the hard cap of 2, slots sit idle whenever only A has runnable work (dips below 4 active steps in the middle chart). That is the main reason for `fair`'s lower throughput (−16 % vs. FIFO) and its 46 timeouts.
-  * `fair_wc` lets A borrow idle slots. It recovers most of the throughput (0.851 vs 0.889 jobs/s), halves A's timeouts, and keeps the light users' waits essentially unchanged.
+  * With the hard cap of 2, slots sit idle whenever only A has runnable work (dips below 4 active steps in the middle chart). That is the main reason for `fair`'s lower throughput (−18 % vs. FIFO) and its 49 timeouts.
+  * `fair_wc` lets A borrow idle slots. It recovers more than half of the lost throughput (0.812 vs 0.727 and 0.885 jobs/s), cuts A's timeouts from 49 to 20, and keeps the light users' waits essentially unchanged.
   * The price of borrowing: a borrowed slot can hold a long step (up to 5 s) that a light user's newly arrived step must then wait for, because we never preempt.
   * We keep the hard cap as the default because the assignment requires a per-user concurrency limit. `fair_wc` is the better choice when utilization matters more than strict isolation.
 * **No starvation.**
-  * The oldest-job age is bounded in every policy (≤79 s), and A kept getting ≈half of the capacity throughout the burst.
+  * The oldest-job age is bounded in every policy (≤85 s), and A kept getting ≈half of the capacity throughout the burst.
   * Within a user, priority aging adds +1 per 10 s; across users, virtual time cannot run ahead indefinitely. Together these guarantee every runnable job is eventually selected.
   * Under *sustained* overload the deadline (60 s for short jobs) converts excessive waiting into explicit `TIMED_OUT`, rather than letting work queue forever.
 * **Step-boundary scheduling limits short-job latency.**
   * Steps are not preempted, so a newly runnable short step can wait up to the remaining duration of the longest running step (5 s here). This repeats at each of its 7 steps whenever all slots are busy.
-  * This is why light users' short jobs still show p95 waits of 8–16 s under the fair policies, although their medians are ~0.2 s.
+  * This is why light users' short jobs still show p95 waits of 8–17 s under the fair policies, although their medians are ~0.2 s.
   * Shorter steps, a reserved slot for short work, or preemptive cancellation of long steps (with their retry cost) would reduce this tail.
 * **Threats to this comparison.**
   * *Confound:* `fifo` has no per-user cap while `fair` has both a cap and WFQ ordering, so `fifo` vs `fair` mixes two effects. `fair_wc` (WFQ ordering, cap only when others are waiting) partly separates them: its light-user waits match `fair`, so the isolation comes mainly from the ordering, while the throughput loss comes mainly from the hard cap.
-  * *Survivorship:* wait percentiles are over *completed* jobs. Counting A's timed-out short jobs as waiting until their 60 s deadline (censored), A's short-job p95 rises from 55.0 → 60.0 s under `fair` (n 117 → 163) and 54.4 → 60.0 s under `fair_wc` (n 150 → 170) — computed by `analyze.py`, table "Survivorship check" in `tables.md`. The long class and B/C/D are unchanged (no timeouts). The conclusion holds; A's true tail is worse than the uncensored table suggests.
+  * *Survivorship:* wait percentiles are over *completed* jobs. Counting A's timed-out short jobs as waiting until their 60 s deadline (censored), A's short-job p95 rises from 49.5 → 60.0 s under `fair` (n 109 → 158) and 52.7 → 60.0 s under `fair_wc` (n 148 → 168) — computed by `analyze.py`, table "Survivorship check" in `tables.md`. The long class and B/C/D are unchanged (no timeouts). The conclusion holds; A's true tail is worse than the uncensored table suggests.
   * *Small cells:* some cells have n ≈ 25 completed jobs; their p95 is essentially the maximum and should be read as indicative only.
 * **Variance.** Seeds produce different arrival streams: 191–224 jobs per run, and seed 103 had the largest A burst. That causes most of the per-run spread in throughput and timeouts (see `tables.md`). The policy ranking is the same for every seed.
 
@@ -504,11 +504,11 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
   * Weighted fair queueing across users. A user's virtual time advances by its measured service / weight, and a returning user starts at the current minimum.
   * Priority aging inside a user.
   * Admission limits per user and in total.
-* **Measured effect:** light users' p95 wait dropped from ≈45 s (FIFO) to 7–16 s, with 0 rejections and 0 timeouts for them. The heavy user still received ≈half the capacity during contention, so it was not starved.
+* **Measured effect:** light users' p95 wait dropped from 45–52 s (FIFO) to 4–17 s, with 0 rejections and 0 timeouts for them. The heavy user still received ≈half the capacity during contention, so it was not starved.
 * **Under sustained overload:**
   * Admission control rejects new jobs with `429` and `Retry-After`, first for the user whose own queue is full (`rejected_tenant_queue`), so other users stay admitted.
   * Admitted jobs that cannot be served before their deadline end in `TIMED_OUT`, so queues stay bounded and the outcome is explicit.
-  * Both costs land on the overloading user (A: 30–34 % rejected, 20–46 timed out; B/C/D: none).
+  * Both costs land on the overloading user (A: 31–35 % rejected, 20–49 timed out; B/C/D: none).
 * **The trade-off:** lower throughput with a hard cap (non-work-conserving) versus weaker isolation when idle slots are lent (`fair_wc`).
 
 **Which guarantees come from the infrastructure, and which do you implement in application code?**
@@ -590,15 +590,14 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
   * Workers ran schema DDL at startup. A worker joining a loaded system deadlocked on the trigger's `ACCESS EXCLUSIVE` lock (found by the weights experiment). DDL is now applied only when the schema is missing; test `test_worker_can_join_a_busy_system`.
 
   Results in this report were produced after the respective fixes. The Part 3 FIFO/fair/fair_wc
-  runs predate the DDL fix, but in those runs all workers started before any load, so the fix
-  does not affect them. The same holds for the later fixes listed below; result files written
-  from now on record `git_commit` in their `environment` block.
-* **Fixes made after the experiments (from an independent review; covered by tests, not re-measured):**
+  runs were re-run on the final code (commit `3bbef46`, recorded as `git_commit` in each result
+  file's `environment` block); the numbers moved by a few percent and every conclusion held.
+* **Fixes made after the experiments (from an independent review; covered by tests; Part 3 re-measured with them, Parts 1–2 not):**
   * an `event_id` reused for a *different* job is now rejected with `409` instead of being reported as a duplicate (`test_event_id_reused_for_other_job_is_rejected`); no experiment reused ids across jobs;
   * a tenant whose only job is re-queued by an approval now starts at the virtual-time floor, like a new job (before, it could briefly jump ahead after a long approval wait; in Part 3 approval waits were short, so the effect on the measured shares is negligible);
   * the heartbeat now survives transient DB errors (it previously stopped on the first error, which made the lease expire: wasted work, never a wrong result);
   * the report write is fenced by `lease_token` like every other write (it was idempotent, so harmless).
-* **Admission does not count jobs waiting for approval.** `MAX_QUEUED[_PER_TENANT]` bounds QUEUED + RUNNING jobs. WAITING_EVENT jobs hold no slot and no memory beyond their row, and each is bounded in time by its deadline, but their *number* is bounded only by arrival rate × deadline. A `MAX_WAITING` limit would close this; it was not needed at this scale (≤4 waiting at once in Part 3).
+* **Admission does not count jobs waiting for approval.** `MAX_QUEUED[_PER_TENANT]` bounds QUEUED + RUNNING jobs. WAITING_EVENT jobs hold no slot and no memory beyond their row, and each is bounded in time by its deadline, but their *number* is bounded only by arrival rate × deadline. A `MAX_WAITING` limit would close this; it was not needed at this scale (≤5 waiting at once in Part 3).
 
 * **Single PostgreSQL primary.** It is a single point of failure, and its throughput bounds the harness. Scheduling decisions are serialized by an advisory lock: fine for LLM-bound steps (claims take ~1 ms), not for millions of tiny tasks. HA would need streaming replication and failover; the guarantees hold as long as committed transactions survive.
 * **Timers need a live process.** Deadlines and lease expiry are enforced by worker sweepers. If *all* workers are down, a deadline is applied right after the first worker starts (0.39 s measured). The decision is still correct, because receipt times are durable.
