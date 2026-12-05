@@ -24,7 +24,7 @@ the **real model** and with the **simulator** are reported separately.
   * The cost lands on the overloading user, plus a 16 % throughput loss from the hard per-user cap. The work-conserving variant recovers most of that throughput.
   * With weights 3:2:1 the measured shares were 49.8 / 33.8 / 16.4 %. Priority aging completed a starved low-priority job at 43 s instead of 92 s.
 * **Real model:** the full lifecycle ran against the course Qwen server, including a SIGKILL during a real LLM call. A separate judge model scored both reports 5/5.
-* **Verification:** 25 automated tests; a requirement-by-requirement traceability matrix with evidence is in §B.
+* **Verification:** 26 automated tests; a requirement-by-requirement traceability matrix with evidence is in §B.
 
 ## 0. Environment
 
@@ -111,7 +111,7 @@ The two runs differ in approval mode on purpose: run 1 exercises the full approv
 
 * The model server may have generated the answer, but nobody received it.
 * The restarted worker (same `WORKER_ID`) reclaimed the lease at startup and re-ran **only** the `draft` step. Its 12 earlier steps were already persisted.
-* Recovery cost one extra draft call (≈1.4k tokens, $0 on the course server; ≈$0.0022 at the judge model's prices, for scale).
+* Recovery cost one extra draft call (≈1.4k tokens, $0 on the course server; ≈$0.0013 at the judge model's prices (804 in × $0.40/M + 590 out × $1.60/M), for scale).
 
 **Quality.** A different model (`gpt-4.1-mini`) scored both reports 5/5 for faithfulness, coverage
 and structure, with no unsupported claims (`results/judge_reports.json`, judge cost $0.0011).
@@ -171,7 +171,7 @@ plus claim latency.
 | | extra cost per crash |
 |---|---|
 | simulated `draft` | ≈623 tokens |
-| real `qwen3.8` `draft` | ≈1.4k tokens; $0 on the course server, ≈$0.0022 at gpt-4.1-mini prices for scale |
+| real `qwen3.8` `draft` | ≈1.4k tokens; $0 on the course server, ≈$0.0013 at gpt-4.1-mini prices for scale |
 
 Crashes between steps and lost acknowledgements cost **0** extra LLM calls.
 
@@ -417,12 +417,12 @@ the multi-user case, starvation *across* users is prevented by virtual time (§4
   * Excess load was rejected with an observable `429 {"error": "rejected_tenant_queue" | "rejected_global_queue"}` + `Retry-After`, and logged in `admissions`.
   * Jobs waiting for approval (up to 4 at a time) held no slot. Active steps stayed at the limit while they waited.
 * **FIFO couples everyone to the heavy user.**
-  * During A's burst the shared queue fills with A's jobs, and B/C/D wait as long as A: about 45–49 s p95, against 1–10 s of actual work.
+  * During A's burst the shared queue fills with A's jobs, and B/C/D wait as long as A: about 44–49 s p95, against 1–10 s of actual work.
   * Light users are even rejected (7 times) once A's burst fills the *global* queue.
   * A gets 60 % of the capacity during contention.
   * FIFO maximizes throughput and minimizes the worst-case age: no job timed out, and nothing waits longer than the queue drain time.
 * **Fair scheduling isolates light users.**
-  * Their p95 wait falls by 3–6×, and the medians are sub-second.
+  * Their p95 wait falls by 3–6×, and the medians are 0.2–1.7 s (sub-second for short jobs).
   * None of their jobs were rejected or timed out.
   * Under max-min fairness a user that asks for less than its share gets everything it asks for. B/C/D never had enough demand to use their share, so the heavy user received the remainder (≈49–53 %, not a quarter).
   * **The cost lands entirely on the user causing the overload:** A's waits grow, 20–46 of A's jobs hit their deadline, and more of A's jobs are rejected (its own queue stays full longer).
@@ -441,7 +441,7 @@ the multi-user case, starvation *across* users is prevented by virtual time (§4
   * Shorter steps, a reserved slot for short work, or preemptive cancellation of long steps (with their retry cost) would reduce this tail.
 * **Threats to this comparison.**
   * *Confound:* `fifo` has no per-user cap while `fair` has both a cap and WFQ ordering, so `fifo` vs `fair` mixes two effects. `fair_wc` (WFQ ordering, cap only when others are waiting) partly separates them: its light-user waits match `fair`, so the isolation comes mainly from the ordering, while the throughput loss comes mainly from the hard cap.
-  * *Survivorship:* wait percentiles are over *completed* jobs. Counting A's timed-out short jobs as waiting until their 60 s deadline (censored), A's short-job p95 rises from 55.0 → 60.2 s under `fair` (n 117 → 163) and 54.4 → 60.2 s under `fair_wc`. The long class and B/C/D are unchanged (no timeouts). The conclusion holds; A's true tail is worse than the uncensored table suggests.
+  * *Survivorship:* wait percentiles are over *completed* jobs. Counting A's timed-out short jobs as waiting until their 60 s deadline (censored), A's short-job p95 rises from 55.0 → 60.0 s under `fair` (n 117 → 163) and 54.4 → 60.0 s under `fair_wc` (n 150 → 170) — computed by `analyze.py`, table "Survivorship check" in `tables.md`. The long class and B/C/D are unchanged (no timeouts). The conclusion holds; A's true tail is worse than the uncensored table suggests.
   * *Small cells:* some cells have n ≈ 25 completed jobs; their p95 is essentially the maximum and should be read as indicative only.
 * **Variance.** Seeds produce different arrival streams: 191–224 jobs per run, and seed 103 had the largest A burst. That causes most of the per-run spread in throughput and timeouts (see `tables.md`). The policy ranking is the same for every seed.
 
@@ -591,7 +591,14 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
 
   Results in this report were produced after the respective fixes. The Part 3 FIFO/fair/fair_wc
   runs predate the DDL fix, but in those runs all workers started before any load, so the fix
-  does not affect them.
+  does not affect them. The same holds for the later fixes listed below; result files written
+  from now on record `git_commit` in their `environment` block.
+* **Fixes made after the experiments (from an independent review; covered by tests, not re-measured):**
+  * an `event_id` reused for a *different* job is now rejected with `409` instead of being reported as a duplicate (`test_event_id_reused_for_other_job_is_rejected`); no experiment reused ids across jobs;
+  * a tenant whose only job is re-queued by an approval now starts at the virtual-time floor, like a new job (before, it could briefly jump ahead after a long approval wait; in Part 3 approval waits were short, so the effect on the measured shares is negligible);
+  * the heartbeat now survives transient DB errors (it previously stopped on the first error, which made the lease expire: wasted work, never a wrong result);
+  * the report write is fenced by `lease_token` like every other write (it was idempotent, so harmless).
+* **Admission does not count jobs waiting for approval.** `MAX_QUEUED[_PER_TENANT]` bounds QUEUED + RUNNING jobs. WAITING_EVENT jobs hold no slot and no memory beyond their row, and each is bounded in time by its deadline, but their *number* is bounded only by arrival rate × deadline. A `MAX_WAITING` limit would close this; it was not needed at this scale (≤4 waiting at once in Part 3).
 
 * **Single PostgreSQL primary.** It is a single point of failure, and its throughput bounds the harness. Scheduling decisions are serialized by an advisory lock: fine for LLM-bound steps (claims take ~1 ms), not for millions of tiny tasks. HA would need streaming replication and failover; the guarantees hold as long as committed transactions survive.
 * **Timers need a live process.** Deadlines and lease expiry are enforced by worker sweepers. If *all* workers are down, a deadline is applied right after the first worker starts (0.39 s measured). The decision is still correct, because receipt times are durable.

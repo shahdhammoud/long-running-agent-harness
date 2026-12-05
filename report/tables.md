@@ -103,6 +103,13 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 | fair_wc | D | short | 54 | 0.40 | 14.47 | 27.79 | 12.26 | 1.35 | 15.36 |
 | fair_wc | D | long | 27 | 1.72 | 18.66 | 20.73 | 13.26 | 10.28 | 27.20 |
 
+### Survivorship check: wait p95 with timed-out jobs counted at their deadline
+
+| policy | user | class | n completed | p95 completed only s | n incl. timed out | p95 censored at deadline s |
+|---|---|---|---|---|---|---|
+| fair | A | short | 117 | 55.0 | 163 | 60.0 |
+| fair_wc | A | short | 150 | 54.4 | 170 | 60.0 |
+
 ### Per run
 
 | policy | seed | submitted | accepted | rejected (tenant queue) | rejected (global queue) | succeeded | timed out | failed | throughput jobs/s | makespan s | max queue | max active steps | oldest unstarted job age s | max wait s |

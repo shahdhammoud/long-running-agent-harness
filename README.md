@@ -32,7 +32,7 @@ Why not the two suggested options:
 | Event dedup, correlation, race rule | Hand-written in both alternatives. | Signals are not deduplicated by business id; races handled in workflow code. | Primary key on `event_id`; the race rule is enforced under the job row lock (one place to reason about). |
 | Determinism constraints | none | Workflow code must be deterministic; LLM calls must be Activities. | none |
 | Moving parts to run and reproduce | Broker + DB + app | Temporal server + its DB + workers | **One DB container + Python processes** |
-| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 25 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
+| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 26 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
 
 The deciding argument: the assignment grades *how* durability, deduplication, races and fairness
 are achieved. With a single transactional store every guarantee is an explicit SQL predicate under
@@ -90,7 +90,7 @@ built from a local package cache with exactly these versions.
 | `harness/pubsvc.py` | Test publication service with idempotency keys and `drop_ack` / `error_503` faults |
 | `harness/api.py`, `scripts/cli.py` | HTTP API and CLI |
 | `experiments/*.py` | Reproducible experiments (Part 1/2/3, real LLM) and the analysis script |
-| `tests/test_guarantees.py` | Automated checks of the key guarantees (25 tests) |
+| `tests/test_guarantees.py` | Automated checks of the key guarantees (26 tests) |
 | `scripts/trace_job.py`, `scripts/cli_demo.sh` | Correlated per-job log timeline; CLI end-to-end demo |
 
 ## 3. The agent and its steps
@@ -172,6 +172,7 @@ States: `QUEUED`, `RUNNING`, `WAITING_EVENT`, and the terminal states `SUCCEEDED
 | WAITING_EVENT | FAILED | rejected, no revisions left |
 | QUEUED / RUNNING / WAITING_EVENT | CANCELLED | `job.cancel` event (not after the commit point) |
 | QUEUED / RUNNING / WAITING_EVENT | TIMED_OUT | `deadline_at` passed (not after the commit point) |
+| QUEUED | FAILED | reserved: permitted by the trigger as a safety valve, not produced by the current code |
 
 Terminal states are **absorbing**. Every transition either has a `WHERE status = …` / `lease_token` guard in the UPDATE, or runs after `SELECT … FOR UPDATE` plus a status check in code within the same transaction. On top of that, a
 PostgreSQL trigger (`jobs_guard`) rejects any transition outside this table, as well as *any*
@@ -205,14 +206,16 @@ modification of a terminal row.
 | `job.cancel` | `reason` (optional) | → CANCELLED |
 
 `/approve`, `/reject` and `/cancel` are wrappers that build these events. Their default `event_id`
-is `approve:<approval_id>`, so retrying the same approval is naturally deduplicated.
+is `approve:<approval_id>`, so retrying the same approval is naturally deduplicated. `/cancel`
+generates a random `event_id` unless the client passes one; a client that retries a cancel should
+pass its own `event_id` (an un-deduplicated second cancel is harmless: it is recorded as `ignored_terminal`).
 
 **Processing rules**
 
 1. **Receipt:**
    * `event_id` is the deduplication key (primary key of `events`).
    * The insert takes the job row lock, and `received_at` is DB time taken after that lock.
-   * The API answers `202` for a new event, `200 {"duplicate": true}` for a redelivery, and `404` for an unknown job.
+   * The API answers `202` for a new event, `200 {"duplicate": true}` for a redelivery, `404` for an unknown job, and `409` if the `event_id` was already used for a *different* job (never silently merged).
    * Every delivery attempt is logged in `event_receipts`.
 2. **Application:**
    * Worker event loops apply pending events per job, in `received_at` order, under the job row lock (a `LISTEN events` wake-up plus a 200 ms poll).
@@ -225,11 +228,11 @@ is `approve:<approval_id>`, so retrying the same approval is naturally deduplica
    | `ignored_terminal` | the job is already terminal |
    | `stale_approval` | the `approval_id` doesn't match the current request |
    | `invalid_state` | e.g. an approval while the job is RUNNING |
-   | `late_after_deadline` | received after `deadline_at` |
+   | `late_after_deadline` | received after `deadline_at`: the event itself is not applied, but its processing detects the passed deadline and moves the job to TIMED_OUT (same result the sweeper would produce; unit-tested in `test_event_decision_rules`) |
    | `too_late_commit_point` | cancel after publish started |
    | `bad_type` | unknown event type |
 
-   An event that is not applied never changes state.
+   Apart from the `late_after_deadline` case above (which applies the *deadline*, not the event), an event that is not applied never changes state.
 
 ### Races: one documented rule
 

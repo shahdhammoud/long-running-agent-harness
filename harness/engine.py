@@ -92,13 +92,7 @@ async def create_job(conn: asyncpg.Connection, req: dict) -> Admission:
         params.setdefault("llm", "sim")
         deadline_s = float(req.get("deadline_s") or s.default_deadline_s)
         priority = int(req.get("priority", s.default_priority))
-        # A tenant that (re)enters the backlog starts at the current virtual-time floor so it
-        # cannot "bank" credit while idle (start-time fair queueing).
-        await conn.execute(
-            """UPDATE tenants SET vtime = GREATEST(vtime, COALESCE((SELECT min(t2.vtime) FROM tenants t2
-                 WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.tenant_id=t2.tenant_id AND j.status IN ('QUEUED','RUNNING'))), 0))
-               WHERE tenant_id=$1 AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.tenant_id=$1 AND j.status IN ('QUEUED','RUNNING'))""",
-            tenant)
+        await floor_vtime(conn, tenant)
         row = await conn.fetchrow(
             """INSERT INTO jobs (job_id, tenant_id, idempotency_key, request_hash, status, priority, job_class, params,
                                  next_step, step_seq, attempt, ready_at, queued_at, created_at, deadline_at, updated_at)
@@ -393,6 +387,17 @@ async def enforce_deadlines(conn, worker_id: str) -> int:
     return n
 
 
+async def floor_vtime(conn, tenant: str) -> None:
+    """A tenant that (re)enters the backlog -- new job, or an approval re-queues its only job --
+    starts at the current virtual-time floor so it cannot "bank" credit while idle
+    (start-time fair queueing). Must run before the job becomes QUEUED."""
+    await conn.execute(
+        """UPDATE tenants SET vtime = GREATEST(vtime, COALESCE((SELECT min(t2.vtime) FROM tenants t2
+             WHERE EXISTS (SELECT 1 FROM jobs j WHERE j.tenant_id=t2.tenant_id AND j.status IN ('QUEUED','RUNNING'))), 0))
+           WHERE tenant_id=$1 AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.tenant_id=$1 AND j.status IN ('QUEUED','RUNNING'))""",
+        tenant)
+
+
 # --------------------------------------------------------------------------- external events
 async def submit_event(conn, job_id: uuid.UUID, event_id: str, etype: str, payload: dict) -> dict:
     async with conn.transaction():
@@ -401,6 +406,10 @@ async def submit_event(conn, job_id: uuid.UUID, event_id: str, etype: str, paylo
         exists = await conn.fetchval("SELECT 1 FROM jobs WHERE job_id=$1 FOR UPDATE", job_id)
         if not exists:
             return {"accepted": False, "error": "unknown job"}
+        owner = await conn.fetchval("SELECT job_id FROM events WHERE event_id=$1", event_id)
+        if owner is not None and owner != job_id:
+            # event_id is a global dedup key: reusing it for another job is a client error, not a duplicate
+            return {"accepted": False, "conflict": True, "error": "event_id already used for another job"}
         row = await conn.fetchrow(
             """INSERT INTO events (event_id, job_id, type, payload, received_at) VALUES ($1,$2,$3,$4, clock_timestamp())
                ON CONFLICT (event_id) DO NOTHING RETURNING received_at""", event_id, job_id, etype, payload)
@@ -445,6 +454,7 @@ async def process_job_events(conn: asyncpg.Connection, job_id: uuid.UUID, worker
                     # down) is honoured: the job goes straight to the commit point, since no cancel/deadline
                     # window is left.
                     past_deadline = await conn.fetchval("SELECT clock_timestamp() > $1", j["deadline_at"])
+                    await floor_vtime(conn, j["tenant_id"])
                     await conn.execute(
                         """UPDATE jobs SET status='QUEUED', next_step=$2, context=$3, approval_id=NULL, attempt=0,
                                ready_at=clock_timestamp(), queued_at=clock_timestamp(), updated_at=clock_timestamp(),

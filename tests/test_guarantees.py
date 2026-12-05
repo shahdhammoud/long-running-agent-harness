@@ -383,3 +383,15 @@ def test_worker_can_join_a_busy_system(stack):
         stack.start_worker(w)
     for j in jids:
         assert wait_status(c, j, ("SUCCEEDED", "FAILED"), timeout=120)["status"] == "SUCCEEDED"
+
+
+def test_event_id_reused_for_other_job_is_rejected(stack):
+    """event_id is a global dedup key: reusing it for another job must not be silently merged."""
+    c = c_(stack)
+    j1, a1 = _waiting_job(c)
+    j2, a2 = _waiting_job(c)
+    assert c.post(f"/jobs/{j1}/approve", json={"approval_id": a1, "event_id": "shared-id"}).status_code == 202
+    assert c.post(f"/jobs/{j2}/approve", json={"approval_id": a2, "event_id": "shared-id"}).status_code == 409
+    assert c.post(f"/jobs/{j1}/approve", json={"approval_id": a1, "event_id": "shared-id"}).status_code == 200
+    assert wait_status(c, j1, "SUCCEEDED")["status"] == "SUCCEEDED"
+    assert c.get(f"/jobs/{j2}").json()["status"] == "WAITING_EVENT"

@@ -184,6 +184,9 @@ def load_runs():
     return runs
 
 
+from experiments.part3_load import CLASSES  # noqa: E402
+
+
 def part3():
     runs = load_runs()
     if not runs:
@@ -211,6 +214,23 @@ def part3():
               "runnable but not running, summed over all steps; e2e excludes approval wait)\n")
     table(["policy", "user", "class", "n", "wait p50 s", "wait p95 s", "wait max s", "first-start wait p95 s",
            "e2e p50 s", "e2e p95 s"], rows)
+
+    # survivorship check: count timed-out jobs as waiting until their deadline (right-censored)
+    rows = []
+    for pol in pols:
+        for t in "ABCD":
+            for cls in ("short", "long"):
+                js = [j for r in runs[pol] for j in r["jobs"] if j["tenant_id"] == t and j["job_class"] == cls]
+                ok = [float(j["queue_wait_s"]) for j in js if j["status"] == "SUCCEEDED"]
+                to = [j for j in js if j["status"] == "TIMED_OUT"]
+                if not to:
+                    continue
+                dl = float(CLASSES[cls]["deadline_s"])
+                cens = ok + [dl] * len(to)
+                rows.append([pol, t, cls, len(ok), f(P(ok, 95), 1), len(cens), f(P(cens, 95), 1)])
+    md.append("### Survivorship check: wait p95 with timed-out jobs counted at their deadline\n")
+    table(["policy", "user", "class", "n completed", "p95 completed only s", "n incl. timed out",
+           "p95 censored at deadline s"], rows)
 
     # per-run summary
     rows = []

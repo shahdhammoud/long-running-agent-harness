@@ -113,7 +113,7 @@ async def _submit(job_id: uuid.UUID, ev: EventIn):
     async with _pool.acquire() as c:
         res = await engine.submit_event(c, job_id, ev.event_id, ev.type, ev.payload)
     if not res["accepted"]:
-        raise HTTPException(404, res["error"])
+        raise HTTPException(409 if res.get("conflict") else 404, res["error"])
     return JSONResponse(res, status_code=200 if res["duplicate"] else 202)
 
 

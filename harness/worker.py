@@ -138,16 +138,24 @@ class Worker:
 
     # ----------------------------------------------------------------- step execution
     async def heartbeat(self, cl: engine.Claim, task: asyncio.Task) -> None:
+        last_ok = time.monotonic()
         while True:
             await asyncio.sleep(self.s.heartbeat_s)
-            async with self.pool.acquire() as c:
-                ok = await c.fetchval(
-                    """UPDATE jobs SET lease_expires_at = clock_timestamp() + make_interval(secs => $3)
-                       WHERE job_id=$1 AND lease_token=$2 AND status='RUNNING' RETURNING 1""",
-                    cl.job["job_id"], cl.token, self.s.lease_ttl_s)
+            try:
+                async with self.pool.acquire() as c:
+                    ok = await c.fetchval(
+                        """UPDATE jobs SET lease_expires_at = clock_timestamp() + make_interval(secs => $3)
+                           WHERE job_id=$1 AND lease_token=$2 AND status='RUNNING' RETURNING 1""",
+                        cl.job["job_id"], cl.token, self.s.lease_ttl_s)
+            except Exception as e:  # noqa: BLE001 -- a DB hiccup must not silently end the heartbeat
+                log("heartbeat error", level="warning", error=repr(e), job_id=cl.job["job_id"])
+                if time.monotonic() - last_ok < self.s.lease_ttl_s:
+                    continue          # keep retrying while the lease may still be ours
+                ok = None             # could not renew for a full TTL: assume the lease is lost
             if not ok:
                 task.cancel(LeaseLost.__name__)
                 return
+            last_ok = time.monotonic()
 
     async def run_step(self, cl: engine.Claim) -> None:
         j = cl.job
@@ -201,9 +209,12 @@ class Worker:
 
         async def save_report(content: str, sha: str) -> None:
             async with self.pool.acquire() as c:
-                await c.execute("""INSERT INTO reports (job_id, content, sha256) VALUES ($1,$2,$3)
+                # fenced like every other write: a stale lease holder cannot touch the report
+                await c.execute("""INSERT INTO reports (job_id, content, sha256)
+                                   SELECT $1,$2,$3 WHERE EXISTS (SELECT 1 FROM jobs WHERE job_id=$1 AND lease_token=$4
+                                                                 AND status='RUNNING')
                                    ON CONFLICT (job_id) DO UPDATE SET content=$2, sha256=$3, saved_at=clock_timestamp()""",
-                                j["job_id"], content, sha)
+                                j["job_id"], content, sha, cl.token)
 
         sc = StepContext(job_id=jid, tenant_id=j["tenant_id"], step_name=step, step_seq=j["step_seq"],
                          attempt=j["attempt"], params=j["params"], context=j["context"], tokens_used=tokens,

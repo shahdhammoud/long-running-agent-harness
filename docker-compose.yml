@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: harness
       POSTGRES_DB: harness
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
     command: ["postgres", "-c", "max_connections=200", "-c", "synchronous_commit=on", "-c", "fsync=on"]
     volumes:
       - pgdata:/var/lib/postgresql/data
