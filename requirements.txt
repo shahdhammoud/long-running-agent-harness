@@ -1,0 +1,12 @@
+# Exact pins (Python 3.12). Install: python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+fastapi==0.116.2
+starlette==0.48.0
+uvicorn==0.35.0
+asyncpg==0.30.0
+httpx==0.28.1
+anyio==4.9.0
+pydantic==2.11.10
+python-dotenv==1.1.1
+numpy==2.3.2
+matplotlib==3.10.3
+pytest==8.4.1

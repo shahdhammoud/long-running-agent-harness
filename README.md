@@ -1,0 +1,290 @@
+# Durable agent harness: long-running LLM jobs on an event-driven runtime
+
+A harness that runs a multi-step report-writing agent. It persists progress, survives worker
+crashes, waits for external approval without holding an execution slot, enforces deadlines and
+cancellation, and schedules many users' work fairly under overload.
+
+* **Report with measurements and answers to the assignment questions:** [`report/REPORT.md`](report/REPORT.md)
+* **Raw measurements:** `results/*.json`. Generated tables: `report/tables.md`. Charts: `report/fig/`.
+
+---
+
+## 1. Stack choice: "your choice", a custom runtime on PostgreSQL
+
+| Need | How it is provided |
+|---|---|
+| Durable state | PostgreSQL 16 (`docker-compose.yml`). Job state, persisted step results, the event inbox, timers, leases and the audit log are all tables. |
+| Redelivery of work | The **table is the queue**. A runnable job is a row with `status='QUEUED' AND ready_at <= now()`. Workers claim it in a transaction (`FOR UPDATE SKIP LOCKED`, under an advisory lock that makes every scheduling decision atomic). A claim is a **lease** (`lease_token`, `lease_expires_at`) that the worker heartbeats. If the worker dies, the lease expires and the sweeper re-queues the job. |
+| Recovery | Workers are stateless. A restarted worker with the same `WORKER_ID` reclaims its previous incarnation's leases immediately; any other worker reclaims them after `LEASE_TTL_S`. |
+| Consistency of state update + "next event" | There is **no separate broker**, so there is no dual write. The step result, new context, next state and the job becoming runnable again are committed in **one transaction**. `NOTIFY` (transactional, sent only on commit) wakes workers; polling every `POLL_INTERVAL_S` is the fallback if a notification is lost. |
+| Timers | `ready_at` (retry backoff) and `deadline_at` are columns. The sweeper and the claim query evaluate them against DB time (`clock_timestamp()`), so they survive restarts. |
+| Workload control | Global and per-tenant concurrency limits, plus queue-admission limits, are checked inside the same serialized transactions. |
+
+**Why not Temporal or FastStream+RabbitMQ?** The grading focuses on *how* durability, dedup, races
+and fairness are achieved. With one transactional store, every guarantee is a SQL predicate under
+a row lock. That makes the guarantees easy to show, test and reason about: no outbox relay, no
+broker/DB dual write, and no ack-timeout tuning. The cost: throughput is bounded by one Postgres
+primary. That is far above what LLM-bound jobs need here: claims take about 1 ms, and steps take
+0.1–10 s. Section 7 lists the remaining limitations.
+
+### Pinned dependencies
+`requirements.txt` (exact pins, Python 3.12) and `pyproject.toml` (same pins). Postgres: image
+`postgres:16-alpine`. PyPI was unreachable from the development machine, so the virtualenv was
+built from a local package cache with exactly these versions.
+
+## 2. Components
+
+```
+            HTTP (FastAPI)                         PostgreSQL 16                        worker processes (N)
+ client ──► harness.api ──── INSERT job / event ──► jobs, events, tenants ◄── claim (lease) ─ executor slots × WORKER_SLOTS
+ (CLI)       create/status/   (one tx, NOTIFY)      step_runs, step_results   heartbeat ──── heartbeat task per step
+             events/cancel                          transitions, calls        sweeper ────── lease expiry, deadlines
+                                                    reports, admissions       event loop ─── applies inbox events
+                                                    pub.* (test service)            │
+                                                                                    ├─► LLM: real (OpenAI-compatible Qwen) / simulator
+                                                                                    ├─► tool: document store
+ harness.pubsvc  ◄──────────── POST /publications (Idempotency-Key) ───────────────┘
+ (external test service with its own schema; supports fault injection)
+```
+
+| Module | Role |
+|---|---|
+| `harness/schema.sql` | Tables, the transition-guard trigger, and the test service's schema |
+| `harness/engine.py` | State machine: admission, claim/scheduling, commit/fail step, lease expiry, deadlines, event application. Each function is one transaction under the job row lock. |
+| `harness/worker.py` | Worker process: executor slots, heartbeats, sweeper, event loop, revoke listener, crash-fault hooks |
+| `harness/steps.py` | The agent (step functions and its decision points) |
+| `harness/llm.py`, `harness/tools.py` | Real LLM client, simulator, error classification; document tool; publication client |
+| `harness/pubsvc.py` | Test publication service with idempotency keys and `drop_ack` / `error_503` faults |
+| `harness/api.py`, `scripts/cli.py` | HTTP API and CLI |
+| `experiments/*.py` | Reproducible experiments (Part 1/2/3, real LLM) and the analysis script |
+| `tests/test_guarantees.py` | Automated checks of the key guarantees |
+
+## 3. The agent and its steps
+
+```
+fetch_docs ─► agent_decide ◄──► read_doc            (LLM chooses: read_doc(doc_id) | write_draft)
+                   │
+                   ▼
+                 draft ─► review_decide ─► [WAITING_EVENT: approval] ─► publish ─► SUCCEEDED
+                   ▲      (LLM or policy:              │ rejected (≤ MAX_REVISIONS)
+                   │       request_approval|complete)  │
+                   └───────────────────────────────────┘
+```
+
+* **Decision points:**
+  * `agent_decide` chooses between a tool call and drafting.
+  * `review_decide` chooses between requesting approval and completing. In `approval=auto` mode the LLM decides; `required` and `none` are fixed policies.
+* **Bounds:**
+  * `MAX_AGENT_STEPS` (8) decisions per job.
+  * Token budget `MAX_JOB_TOKENS` (60k): at 70 % of it the agent is forced to draft.
+  * `max_docs`, `MAX_REVISIONS` (1).
+  * A per-step timeout and maximum attempt count.
+  * The job deadline.
+* **What is persisted between steps:** each step's output goes to `step_results(job_id, step_seq)`.
+  The agent memory (`jobs.context`: document list, extracted notes, decisions, draft, approval) is
+  updated in the same transaction. A step whose result is committed is never executed again.
+
+### Retry policy (defaults; env-overridable as `STEP_<NAME>_TIMEOUT_S`, `_MAX_ATTEMPTS`, …)
+
+| step | timeout | max attempts | backoff |
+|---|---|---|---|
+| fetch_docs | 10 s | 4 | 0.5 s·2^(n-1), cap 8 s, ±20 % jitter |
+| agent_decide / read_doc / review_decide | 60 s | 3 | same |
+| draft | 120 s | 3 | same |
+| publish | 3 s (client) | 6 | same |
+
+* **Transient errors (retried):** timeouts, connection errors, HTTP 408/425/429/5xx, a lost worker
+  (lease expiry), and unexpected exceptions.
+* **Permanent errors (fail immediately):** other HTTP 4xx, unknown collection or document, and
+  idempotency-key conflicts (409).
+* When attempts are exhausted the job becomes `FAILED`, with a `terminal_reason` such as
+  `step draft exhausted 3/3 attempts; last error: …`.
+
+## 4. State model
+
+States: `QUEUED`, `RUNNING`, `WAITING_EVENT`, and the terminal states `SUCCEEDED`, `FAILED`,
+`CANCELLED`, `TIMED_OUT`.
+
+`QUEUED` means *runnable and waiting for an execution slot*. Every step boundary passes through
+`QUEUED`, which is what makes scheduling happen at step boundaries.
+
+| from | to | trigger |
+|---|---|---|
+| (new) | QUEUED | admission |
+| QUEUED | RUNNING | claim (lease granted, `attempt += 1`) |
+| RUNNING | QUEUED | step committed (next step), transient failure (with backoff), or lease expired |
+| RUNNING | WAITING_EVENT | `review_decide` requested approval (`approval_id` issued) |
+| RUNNING | SUCCEEDED | publish committed |
+| RUNNING | FAILED | permanent error or attempts exhausted |
+| WAITING_EVENT | QUEUED | approval granted (→ publish) or rejected with revisions left (→ draft) |
+| WAITING_EVENT | FAILED | rejected, no revisions left |
+| QUEUED / RUNNING / WAITING_EVENT | CANCELLED | `job.cancel` event (not after the commit point) |
+| QUEUED / RUNNING / WAITING_EVENT | TIMED_OUT | `deadline_at` passed (not after the commit point) |
+
+Terminal states are **absorbing**. Every UPDATE carries a `WHERE status = …` guard, and a
+PostgreSQL trigger (`jobs_guard`) rejects any transition outside this table, as well as *any*
+modification of a terminal row.
+
+`WAITING_EVENT` holds no lease and no executor slot. The job is just a row.
+
+### Job fields and defaults
+
+| Field | Default |
+|---|---|
+| `job_id` | UUID |
+| `tenant_id` | required |
+| `created_at` | DB time |
+| `deadline_at` | `created_at + deadline_s` (default 600 s); covers queue time, running and approval waiting |
+| `priority` | 0–9, default 5; aging adds +1 per 10 s of job age within a tenant |
+| `idempotency_key` | optional; unique per tenant |
+
+## 5. External events
+
+**Format** (`POST /jobs/{job_id}/events`):
+
+```json
+{"event_id": "approve-7f3c…", "type": "approval.granted", "payload": {"approval_id": "…", "by": "alice"}}
+```
+
+| type | payload | effect |
+|---|---|---|
+| `approval.granted` | `approval_id` | WAITING_EVENT → QUEUED (publish) |
+| `approval.rejected` | `approval_id`, `comment` | → QUEUED (re-draft with the feedback) or FAILED when no revisions are left |
+| `job.cancel` | `reason` (optional) | → CANCELLED |
+
+`/approve`, `/reject` and `/cancel` are wrappers that build these events. Their default `event_id`
+is `approve:<approval_id>`, so retrying the same approval is naturally deduplicated.
+
+**Processing rules**
+
+1. **Receipt:**
+   * `event_id` is the deduplication key (primary key of `events`).
+   * The insert takes the job row lock, and `received_at` is DB time taken after that lock.
+   * The API answers `202` for a new event, `200 {"duplicate": true}` for a redelivery, and `404` for an unknown job.
+   * Every delivery attempt is logged in `event_receipts`.
+2. **Application:**
+   * Worker event loops apply pending events per job, in `received_at` order, under the job row lock (a `LISTEN events` wake-up plus a 200 ms poll).
+   * A job with unprocessed events is **not claimable**, so events always take effect before a new step starts. This is re-checked with a fresh snapshot *after* the row lock is taken: under READ COMMITTED, an event committed between the claim query's snapshot and the lock would otherwise be missed. A race test found exactly this bug (1 of 30 trials) before the fix.
+3. **Outcomes** (`events.outcome`):
+
+   | outcome | meaning |
+   |---|---|
+   | `applied` | the event changed the job's state |
+   | `ignored_terminal` | the job is already terminal |
+   | `stale_approval` | the `approval_id` doesn't match the current request |
+   | `invalid_state` | e.g. an approval while the job is RUNNING |
+   | `late_after_deadline` | received after `deadline_at` |
+   | `too_late_commit_point` | cancel after publish started |
+   | `bad_type` | unknown event type |
+
+   An event that is not applied never changes state.
+
+### Races: one documented rule
+
+1. All transitions of a job are linearized by its row lock, and terminal states never change.
+2. **Effective times:**
+   * An external event takes effect at its durable receipt (`received_at`).
+   * The deadline takes effect at `deadline_at`.
+   * A step completion takes effect at its commit.
+
+   Consequences:
+   * A cancel received before a step's result is committed wins: the result is discarded and no new step starts.
+   * A step result committed after the deadline is discarded (`TIMED_OUT`).
+   * An approval received before the deadline is honoured even if it is processed later (e.g. the worker was down). The job then goes straight to the commit point, because no cancel/deadline window is left.
+   * Between an approval and a cancel, the earlier receipt wins.
+3. **Commit point:** once the publish step has been claimed, cancel and deadline no longer apply.
+   The publication is idempotent and finishes (`SUCCEEDED`) or exhausts its retries (`FAILED`).
+   A later cancel is recorded as `too_late_commit_point`. **No compensation is ever needed:** no
+   side effect is performed before the commit point, because saving the report row and the
+   publication both happen inside `publish`.
+
+### Cancellation boundaries
+
+* **QUEUED / WAITING_EVENT:** immediate. No slot is held.
+* **RUNNING:**
+  * The state becomes `CANCELLED` at once and the lease is revoked.
+  * A `NOTIFY revoked` makes the owning worker cancel the in-flight asyncio task. A heartbeat that fails (≤ `HEARTBEAT_S`) is the fallback.
+  * The external HTTP call is abandoned. A late result fails the lease-token check and is discarded (`step_runs.status='discarded'`), and no further steps are launched.
+  * An LLM call the server already processed may still have consumed tokens. These are recorded as `calls.outcome='aborted'`.
+
+## 6. Guarantees, and where they come from
+
+| Guarantee | Infrastructure (PostgreSQL) | Application code |
+|---|---|---|
+| Job state and step results survive crashes | ACID commit, fsync | Committing everything about a step in one transaction |
+| No lost work after a worker crash | – | Leases + heartbeats + sweeper; reclaim on restart |
+| A persisted step is never re-run | PK `step_results(job_id, step_seq)` | Fencing: commit only if `lease_token` still matches |
+| One logical job per idempotency key | `UNIQUE(tenant_id, idempotency_key)` | Request-hash comparison (`409` on mismatch); serialized admission |
+| One logical publication per job | `UNIQUE(idempotency_key)` in the service | Stable key `publish:<job_id>` reused by every retry |
+| Event processed at most once (state effect exactly once) | PK `events(event_id)`, row locks | Per-job ordered application, outcome recording |
+| Terminal states absorbing | Trigger `jobs_guard` | `WHERE status=…` guards everywhere |
+| Concurrency and queue limits | Advisory locks (serialized claim/admission) | Counting queries in the claim/admission transactions |
+
+**Exactly-once claims are limited to:**
+
+* the *state effect* of a step result or an event on the job record (inside PostgreSQL);
+* the *logical publication* in the test publication service (via its idempotency key).
+
+LLM and tool calls are **at-least-once**. A call whose worker died has an unknown outcome
+(`calls.outcome='uncertain'`) and is repeated. See the report for how often this happens and what
+it costs.
+
+## 7. Setup and running
+
+```bash
+docker compose up -d                                   # PostgreSQL on 127.0.0.1:55432
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env                                   # LLM_BASE_URL / LLM_API_KEY / LLM_MODEL (real runs only)
+export PYTHONPATH=.
+
+# run the stack by hand (pubsvc :8090, api :8080, one worker; logs in runs/logs/)
+.venv/bin/python -m harness.devstack up
+# or separately
+.venv/bin/python -m uvicorn harness.pubsvc:app --port 8090
+.venv/bin/python -m uvicorn harness.api:app --port 8080
+WORKER_ID=w1 .venv/bin/python -m harness.worker
+
+# CLI
+.venv/bin/python scripts/cli.py create --tenant alice --llm real --approval required
+.venv/bin/python scripts/cli.py status <job_id>
+.venv/bin/python scripts/cli.py approve <job_id>        # uses the current approval_id
+.venv/bin/python scripts/cli.py cancel <job_id>
+.venv/bin/python scripts/cli.py event <job_id> <event_id> approval.granted '{"approval_id": "..."}'
+```
+
+### Reproducing every experiment
+
+```bash
+.venv/bin/python -m pytest -q tests                    # automated guarantee checks (separate DB harness_test)
+.venv/bin/python experiments/real_llm_run.py           # real LLM: clean run + SIGKILL during a real LLM call
+.venv/bin/python experiments/part1_recovery.py 5       # crash/ack-loss/transient scenarios, 5 reps each
+.venv/bin/python experiments/part2_lifecycle.py 30     # approvals, deadlines, duplicates, races, restarts
+.venv/bin/python experiments/part3_load.py all 101 102 103   # FIFO vs fair, 3 seeds each (~35 min)
+.venv/bin/python experiments/part3_load.py policy fair_wc 101 102 103   # work-conserving ablation (~17 min)
+.venv/bin/python experiments/judge_reports.py          # optional: quality check of the real reports by a judge model
+.venv/bin/python experiments/analyze.py                # -> report/tables.md, report/fig/*.png
+```
+
+### Configuration (env)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://harness:harness@127.0.0.1:55432/harness` | |
+| `LEASE_TTL_S` / `HEARTBEAT_S` | 5 / 1 | failure detection |
+| `SWEEP_INTERVAL_S` / `POLL_INTERVAL_S` | 0.25 / 0.2 | timers / fallback polling |
+| `MAX_ACTIVE_STEPS` | 4 | global concurrently executing steps |
+| `MAX_ACTIVE_PER_TENANT` | 2 | per-tenant concurrently executing steps (fair policy) |
+| `MAX_QUEUED` / `MAX_QUEUED_PER_TENANT` | 200 / 100 | admission bounds (QUEUED+RUNNING jobs); `429` + `Retry-After` when exceeded |
+| `SCHED_POLICY` | `fair` | `fair` (weighted fair queuing across tenants, hard per-tenant cap), `fair_wc` (same, but the cap is work-conserving: idle slots may be borrowed) or `fifo` (shared FIFO baseline) |
+| `AGING_S_PER_PRIORITY` | 10 | priority aging inside a tenant |
+| `WORKER_SLOTS` | 4 | executor tasks per worker process |
+| `DEFAULT_DEADLINE_S` / `DEFAULT_PRIORITY` | 600 / 5 | |
+| `MAX_AGENT_STEPS` / `MAX_JOB_TOKENS` / `MAX_REVISIONS` | 8 / 60000 / 1 | agent bounds |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_DISABLE_THINKING` | from `.env` | real model (never committed) |
+| `PUBLISH_IDEMPOTENCY` | 1 | `0` only for the counterfactual experiment |
+| `FAULT_CRASH` | – | test hook: `after_commit:<step>`, `before_commit:<step>`, `during:<step>:<sec>` |
+
+### Logs
+Every component writes JSON lines with correlation fields: `job_id`, `tenant_id`, `step`,
+`step_seq`, `attempt`, `event_id`, `worker_id`, `lease`. The same identifiers key the `transitions`,
+`step_runs`, `calls` and `events` tables (`GET /jobs/{id}/history`).

@@ -1,0 +1,1422 @@
+{
+  "environment": {
+    "date": "2026-12-05T17:07:00.361661+00:00",
+    "host": "shahd-hl-Thin-GF63-12VF",
+    "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+    "cores": "16",
+    "mem": "15Gi",
+    "postgres": "postgres (PostgreSQL) 16.16",
+    "lease_ttl_s": 5.0,
+    "heartbeat_s": 1.0,
+    "sweep_interval_s": 0.25,
+    "llm_model": "qwen3.8",
+    "llm_base_url": "http://10.32.15.88:4000/v1"
+  },
+  "trials": 30,
+  "reps": 10,
+  "sim": {
+    "llm_delay_s": 0.05,
+    "draft_delay_s": 0.3,
+    "tool_delay_s": 0.02,
+    "jitter": 0.1
+  },
+  "scenarios": {
+    "approval_on_time": [
+      {
+        "job_id": "e81dbba7-049d-411f-b2d8-30eeb3d007da",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "ae2672dc-7065-46bf-b587-449c0d2ccf89",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "ea3cc07e-d7e0-488a-b6ba-75236cb2f4db",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "b1109b54-6aa9-4934-8414-37dca166b851",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "f5face1b-4213-4373-9a76-c274382616cc",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "2eef4104-8e05-4698-b0ef-ba67fd0e7c93",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "ce738916-08e6-40d9-a10d-4b97c1f3228c",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "6bb7b2a4-ff71-4746-bddf-c3948bb137c0",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "19348972-0e5e-4354-88aa-d08ee02269a4",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      },
+      {
+        "job_id": "e63b4531-0767-45cf-875e-e287346bff85",
+        "status": "SUCCEEDED",
+        "http": 202,
+        "publications": 1
+      }
+    ],
+    "approval_timeout": [
+      {
+        "job_id": "9dbcd278-0997-4b2a-b790-44d53bbb3a5b",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.383933+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.20669,
+        "was_waiting": true
+      },
+      {
+        "job_id": "d2f11783-50de-4f77-8f41-88ef1d4cd50e",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.417355+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.153124,
+        "was_waiting": true
+      },
+      {
+        "job_id": "b7f492dd-beec-41a1-aa92-10c6bd2c3453",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.452981+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.147678,
+        "was_waiting": true
+      },
+      {
+        "job_id": "f56274f6-c77e-4694-b25e-448e4b777e22",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.497301+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.083379,
+        "was_waiting": true
+      },
+      {
+        "job_id": "2cae42a9-b6cf-4635-862d-fa7886c0914a",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.532971+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.07731,
+        "was_waiting": true
+      },
+      {
+        "job_id": "5c26ea4b-8553-49ed-8876-1d648ce93100",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.568584+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.334723,
+        "was_waiting": true
+      },
+      {
+        "job_id": "824cd622-31bf-4368-95de-46a57f414b01",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.611743+00:00 passed in queue",
+        "timeout_lateness_s": 0.283879,
+        "was_waiting": false
+      },
+      {
+        "job_id": "5877a513-d753-466e-a58c-3c9b5e0232af",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.650350+00:00 passed in queue",
+        "timeout_lateness_s": 0.262353,
+        "was_waiting": false
+      },
+      {
+        "job_id": "86f28ff6-7ffd-49bb-817b-0b7705f617f9",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-05T17:07:24.689345+00:00 passed in queue",
+        "timeout_lateness_s": 0.197782,
+        "was_waiting": false
+      },
+      {
+        "job_id": "10a36691-348c-4c17-9ca7-cac2cf7a89a6",
+        "status": "TIMED_OUT",
+        "reason": "deadline passed before step result was committed",
+        "timeout_lateness_s": 0.052807,
+        "was_waiting": false
+      }
+    ],
+    "duplicate_events": [
+      {
+        "job_id": "470480e8-4114-4669-be7b-a927bc2bec08",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "03fe6785-57df-40c1-bcb5-964365a487ed",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "d2af2725-1f43-486b-9134-be18649c049a",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "afd1b1f7-aae1-49e8-a1ca-875ae3ad11f6",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "c47b4fa1-96ea-4587-ae2f-8a8437833761",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "f59e7853-dd61-447b-bcfe-f0e135cbff6a",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "d91da512-a27c-4ace-955d-9d5b694b372e",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "a04becf6-f16b-498d-ab46-60d50ed882ec",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "cf8d83fd-1e33-42c5-a603-63d758987ad1",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      },
+      {
+        "job_id": "19355fc8-c4c6-4a6c-bda6-df6e4c0612ab",
+        "status": "SUCCEEDED",
+        "http_codes": [
+          200,
+          200,
+          200,
+          200,
+          202
+        ],
+        "receipts": 7,
+        "duplicate_receipts": 5,
+        "event_outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "approval_transitions": 1,
+        "publications": 1
+      }
+    ],
+    "late_approval": [
+      {
+        "case": "after_cancel",
+        "job_id": "0f5ff8ed-8680-4590-bd65-3927a4e1e0c1",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "237285a5-287d-430e-85c5-9de0f6937aa8",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "bc10a452-9d52-4f53-9a38-ed3bc6b2149e",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "e638a8ed-9b5f-42ad-bfb3-1964857e077b",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "da834c0d-57bd-4c8a-bd89-c9ecfd123a66",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "7dc8fd0b-7bb6-4521-bfa3-d95f8603e385",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "5dd1606a-3a8a-41dd-b332-8a67c5c61d41",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "ddbc7430-fb3c-4e13-ac14-ff7fe16d4b4a",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "0c362f9b-5585-4401-88d6-833eb52bd536",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "c0ec37b9-7005-4f0a-868b-c33af2567105",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "f91297a6-939d-42a1-9e5a-6b8dce289b16",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "dd2fadf5-9ad7-4b3e-865f-65f5f259c0c0",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "a9406d45-4182-4ddc-abb7-e210b8b3bbdf",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "04cb5843-be6b-497d-9188-87d1fc5e78e0",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "1dd8c956-45ad-4a6d-8642-14e29c3334cb",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "7c591eee-b315-47e3-aeeb-9bf6bf09bad8",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "6061df9a-e973-4de8-8835-228dad9a040f",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "27540e0e-b143-45fc-99f4-73b591dafa42",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_cancel",
+        "job_id": "712340d4-dfe6-48cd-b7d3-4c417e077519",
+        "status": "CANCELLED",
+        "outcomes": [
+          "applied",
+          "ignored_terminal"
+        ],
+        "publications": 0
+      },
+      {
+        "case": "after_timeout",
+        "job_id": "21004a48-f27b-4ce3-85a1-14edf257a0a0",
+        "status": "TIMED_OUT",
+        "outcomes": [
+          "ignored_terminal"
+        ],
+        "publications": 0
+      }
+    ],
+    "race_approve_cancel": [
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "e1991d11-e5f5-4d97-99ef-13f6598fd0c4",
+        "d_a": 0.0511541438766307,
+        "d_c": 0.002000860417813355
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "8192789a-dee2-4ac8-bfd7-09b4771f1e98",
+        "d_a": 0.02200234546952954,
+        "d_c": 0.01785685905190582
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "e7983fd4-ecad-4be3-995f-27e24ed9d55d",
+        "d_a": 0.05891769713312099,
+        "d_c": 0.0541359589938329
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "b6283acf-820d-4317-9592-6ea927033813",
+        "d_a": 0.07137436541638763,
+        "d_c": 0.006955106610353292
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "ebde593b-b094-4dcd-b089-f92f36b5cdb7",
+        "d_a": 0.033753745574821636,
+        "d_c": 0.0023837775550456276
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "e8b53855-84f7-436b-be43-a97c9e3cbe37",
+        "d_a": 0.01749103798428827,
+        "d_c": 0.04042842304826899
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "ab4b54b1-82f3-41a0-bb9d-dc81b03b4f10",
+        "d_a": 0.0021228775747090902,
+        "d_c": 0.01590701205493188
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "87197054-61ea-45e9-a815-7abe36e7de1a",
+        "d_a": 0.051990755022361855,
+        "d_c": 0.043595318448257335
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "2941e1f3-0490-42e1-b348-c5f3bc8ac623",
+        "d_a": 0.017635249763255735,
+        "d_c": 0.047141254710072696
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "b89053e2-50b4-4376-8012-f79a164dadd9",
+        "d_a": 0.06475443653422613,
+        "d_c": 0.0005199007742448813
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "21913c8a-09d5-4519-9565-ce344ba6d723",
+        "d_a": 0.06446554014662463,
+        "d_c": 0.05585115159905815
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "de55a4eb-284f-431a-99c4-6927f798bed9",
+        "d_a": 0.02722004132143935,
+        "d_c": 0.012438359984942525
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "5f8635e2-a881-4a4d-9371-5f2f6e464544",
+        "d_a": 0.0765770457765425,
+        "d_c": 0.026927563609010143
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "a61b1dc6-9874-49bd-aa5b-bed0a0933e91",
+        "d_a": 0.007419667470411832,
+        "d_c": 0.007737310146677121
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "ce8e4e0a-291b-433b-b767-ecbb20535acd",
+        "d_a": 0.06779954930779679,
+        "d_c": 0.04829808250935129
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "7664f7e1-0813-46f6-8971-32ed56995787",
+        "d_a": 0.06457026186195042,
+        "d_c": 0.05837854293550543
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "278d626b-af40-4891-a753-0594a7169450",
+        "d_a": 0.04289824731637606,
+        "d_c": 0.07784926111834965
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "927ee3c0-9559-47fe-ac51-45d189874859",
+        "d_a": 0.030282750176668278,
+        "d_c": 0.04416325050185816
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "90f071dd-f692-46fa-97c3-1031663bf9e9",
+        "d_a": 0.06635237314023959,
+        "d_c": 0.04948158018913969
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "852bacd2-a7aa-4a8e-bc25-24ab8268e7d4",
+        "d_a": 0.06893655202486218,
+        "d_c": 0.046188171620540966
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "c3ae3fc0-4e94-43c4-bd07-b5d4e51323e3",
+        "d_a": 0.056365746897193876,
+        "d_c": 0.003665950692452977
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "e7cd7389-39ce-4b18-b647-edd6c96bb360",
+        "d_a": 0.018231862052123748,
+        "d_c": 0.023151037088168572
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "2df80672-a34f-464c-8f15-230fd090869f",
+        "d_a": 0.0063833581538902,
+        "d_c": 0.018623270908882415
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "21f52923-d32d-450a-8371-dc982c901940",
+        "d_a": 0.00808011435277833,
+        "d_c": 0.02223788824880737
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "7268101d-4907-4d9d-a174-7ea5e4ab6fa3",
+        "d_a": 0.050854755541152014,
+        "d_c": 0.02918657431760674
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "c1898ffb-0248-46d6-8da9-4014dd382333",
+        "d_a": 0.029614477369350613,
+        "d_c": 0.016760562461719017
+      },
+      {
+        "order": "approve<publish_claim<cancel",
+        "final": "SUCCEEDED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "too_late_commit_point",
+        "publications": 1,
+        "rule_ok": true,
+        "job_id": "ffa2c54d-943a-4dc9-b1e9-229e7e4fd997",
+        "d_a": 0.021358225763929067,
+        "d_c": 0.07493236701699953
+      },
+      {
+        "order": "cancel<approve",
+        "final": "CANCELLED",
+        "approve_outcome": "ignored_terminal",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "5f85ff76-12fc-4aac-ba05-8ef8c8b5bfb2",
+        "d_a": 0.05184283081972749,
+        "d_c": 0.04873048045335906
+      },
+      {
+        "order": "approve<publish_claim<cancel",
+        "final": "SUCCEEDED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "too_late_commit_point",
+        "publications": 1,
+        "rule_ok": true,
+        "job_id": "7a7d68f5-4ced-4efd-8dec-e779d067e44b",
+        "d_a": 0.01369109185584776,
+        "d_c": 0.058330143836027935
+      },
+      {
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
+        "approve_outcome": "applied",
+        "cancel_outcome": "applied",
+        "publications": 0,
+        "rule_ok": true,
+        "job_id": "bab6d492-b248-45a2-a3c8-9ea6cae3bda7",
+        "d_a": 0.01307219950095427,
+        "d_c": 0.030356435340611825
+      }
+    ],
+    "race_cancel_step_completion": [
+      {
+        "job_id": "c01fb4c7-7047-4585-bd0a-085a9c6ca5e7",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "3a21d510-87bd-40f7-a048-24cd983843b8",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "85814a24-c8d3-46f2-8671-daf0c8c371e1",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "aec9522d-8beb-4929-be3d-8c2814d13269",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "126759b3-8169-47ec-933a-c9b795eb02c5",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "e4daf89a-644b-4b90-86db-72288bef13f3",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "bccfc302-cd1f-42e3-844e-ec7b4c8146ff",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "27bd386c-e4ac-4228-875f-68bc8a2eef87",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "3c913330-9851-4a4c-ab6d-6427c2620b6b",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "c420736c-e30d-4595-8d28-9c1429739fc5",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "5b8314ad-72ac-4341-b248-d28179cb6fca",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "e7af1c25-c3a1-457e-9c96-cf45620f2e8b",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "5af6239f-19f3-49df-81eb-fef25e7cd430",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "90f754e5-3748-469f-8521-13cdcc85de0e",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "52b4fda3-f34e-4061-91bc-115de971f9fc",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "04eda909-de3d-4b39-9c03-67912f28e807",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "ed25c879-d29d-437f-b972-7182522dc1a9",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "df2cab9e-aca9-4033-80e7-236261eaaf3a",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "a48e39dc-77ec-4cb8-90fb-36469d2e08c2",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "2dd85c62-ec96-4052-b296-955f1e1ea0f7",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "5f3b3a7a-c551-4cc8-a7f5-9cc69587bbca",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "1ee0e221-c57c-4eca-90fb-6273be521a79",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "949d8d2a-c421-4fb4-a1c2-e8c738d57209",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "246dba48-7c99-453a-99ab-c6008b9677ae",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "e8eb00f2-6986-4a06-a29a-1f94e2afdfea",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "715c2309-5d82-40ca-b8e4-079b21165a09",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "a2203af0-91bf-4c20-a10f-53a7fc82fce6",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "ae5682c9-b610-46d9-9190-b8b037e733ae",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "725e24a5-7f53-40f4-b25f-8afb2b1dca53",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "3eb99bea-75a9-4c7f-8f29-77bb0d2fbf2d",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      }
+    ],
+    "cancel_states": [
+      {
+        "from": "QUEUED",
+        "job_id": "136caf68-80b2-47fc-84b8-4cecdbb82a72",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "e8b9f7f1-6c3e-4879-a394-20296e9fcb42",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.023039,
+        "event_to_processing_stopped_s": 0.045843,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "065594c1-ff48-42a8-ae64-c2185e10ca8a",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "4cf4d2ce-c4b0-47b0-a22c-cc37db84aa78",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "543a1aab-1365-4e6b-bf28-690297f137fa",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.023073,
+        "event_to_processing_stopped_s": 0.045756,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "f43b422a-7fc4-4f38-9114-017f9d43412d",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "c48d8c5c-5a39-4fa5-b657-5f6d6a20fe3c",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "b8dcba1c-96e2-4a03-8aa1-4e74a4489344",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.021597,
+        "event_to_processing_stopped_s": 0.050809,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "d7651afd-0969-4a54-863b-1f0aff2c5096",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "6b11f73b-828f-4fc1-a198-bf2027dc19f7",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "4ce137b4-9baa-4989-836d-b8a94e46ebba",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.273194,
+        "event_to_processing_stopped_s": 0.301362,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "6fde0616-01d3-4145-85b1-3a7d9a709989",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "fa60552b-8821-46f3-b991-89f5bfb1becc",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "f1524f40-9ca9-46f3-91a5-0d779fc2bccd",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.024515,
+        "event_to_processing_stopped_s": 0.050715,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "fd29e4bf-e48d-406a-baf7-16309073e9f4",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "21473f61-b422-42f3-a008-6687bfaa66ec",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "7b79cb08-0138-4d54-9d5d-c8fa0bd4f9d5",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.019266,
+        "event_to_processing_stopped_s": 0.043262,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "93a82183-c4a3-4e7c-a64c-799653c20bf2",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "17248d87-f14c-41ca-975d-6c0990680409",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "c3ab9d75-6214-4fcc-9488-e826e40df9b0",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.019852,
+        "event_to_processing_stopped_s": 0.042926,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "ae3428ed-2518-489c-9889-1621a1984db1",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "6351065d-6055-484f-97e3-47d783f8a748",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "00db292f-8ed6-493a-bdbb-a9fbce2a7e4c",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.023714,
+        "event_to_processing_stopped_s": 0.050486,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "6d51aa69-4019-4830-aec6-da47587cc5a1",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "a53f4326-5a28-4784-85f1-7084c7fac3a5",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "1f6884af-2d31-4047-ba4f-ff295f6e547d",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.045738,
+        "event_to_processing_stopped_s": 0.066568,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "7f673fbd-24f6-4d94-929e-730a2fbe10ba",
+        "status": "CANCELLED"
+      },
+      {
+        "from": "QUEUED",
+        "job_id": "350a89cd-7333-4bcc-8b01-8d00ee3d8e3d",
+        "status": "CANCELLED",
+        "steps_started": 0
+      },
+      {
+        "from": "RUNNING",
+        "job_id": "ea8fafc2-4236-47bc-8ff2-8748039ebbe5",
+        "status": "CANCELLED",
+        "event_to_cancelled_s": 0.022877,
+        "event_to_processing_stopped_s": 0.045354,
+        "steps_started_after_cancel": 0,
+        "inflight_call_outcome": "aborted"
+      },
+      {
+        "from": "WAITING_EVENT",
+        "job_id": "f3b81484-85bb-4273-a3e3-375b4374c432",
+        "status": "CANCELLED"
+      }
+    ],
+    "restart_while_waiting": [
+      {
+        "case": "approve_after_restart",
+        "job_id": "34ffdd4b-cc63-4e03-beea-9bc4de123270",
+        "status": "SUCCEEDED",
+        "state_preserved": true,
+        "publications": 1
+      },
+      {
+        "case": "deadline_while_down",
+        "job_id": "bd6043c6-56de-4639-b622-54158365bbe1",
+        "status": "TIMED_OUT",
+        "status_while_down": "WAITING_EVENT",
+        "timeout_after_ready_s": 0.368366
+      },
+      {
+        "case": "approval_received_before_deadline_processed_after",
+        "job_id": "8221147f-84ae-4beb-9f8e-3a26944be327",
+        "status": "SUCCEEDED",
+        "event_outcome": "applied",
+        "received_before_deadline": true,
+        "processed_after_deadline": true,
+        "publications": 1
+      },
+      {
+        "case": "approve_after_restart",
+        "job_id": "f1f434d0-7412-4ce5-a998-329192454740",
+        "status": "SUCCEEDED",
+        "state_preserved": true,
+        "publications": 1
+      },
+      {
+        "case": "deadline_while_down",
+        "job_id": "d6a869da-ce10-461e-88d3-b4bf7cc82208",
+        "status": "TIMED_OUT",
+        "status_while_down": "WAITING_EVENT",
+        "timeout_after_ready_s": 0.405179
+      },
+      {
+        "case": "approval_received_before_deadline_processed_after",
+        "job_id": "33ee1c0a-e9f5-4eef-a661-a273cf803e90",
+        "status": "SUCCEEDED",
+        "event_outcome": "applied",
+        "received_before_deadline": true,
+        "processed_after_deadline": true,
+        "publications": 1
+      },
+      {
+        "case": "approve_after_restart",
+        "job_id": "d7fe6069-851e-4ffa-94c8-41649cfdf727",
+        "status": "SUCCEEDED",
+        "state_preserved": true,
+        "publications": 1
+      },
+      {
+        "case": "deadline_while_down",
+        "job_id": "46b67231-73e4-4864-a6d0-a9e0b5e7ecb0",
+        "status": "TIMED_OUT",
+        "status_while_down": "WAITING_EVENT",
+        "timeout_after_ready_s": 0.372035
+      },
+      {
+        "case": "approval_received_before_deadline_processed_after",
+        "job_id": "694f6f6e-1eca-46e1-bf5e-2f58341a5872",
+        "status": "SUCCEEDED",
+        "event_outcome": "applied",
+        "received_before_deadline": true,
+        "processed_after_deadline": true,
+        "publications": 1
+      }
+    ]
+  },
+  "metrics": {
+    "event_to_transition_s": {
+      "n": 132,
+      "p50": 0.0254625,
+      "p95": 0.04000739999999996,
+      "max": 0.478536,
+      "by_type": {
+        "job.cancel": {
+          "n": 98,
+          "p50": 0.0259475,
+          "p95": 0.036968999999999995
+        },
+        "approval.granted": {
+          "n": 34,
+          "p50": 0.024528,
+          "p95": 0.26080994999999996
+        }
+      }
+    },
+    "duplicate_receipts": 50,
+    "events_not_applied_by_outcome": {
+      "too_late_commit_point": 2,
+      "ignored_terminal": 49
+    },
+    "transitions_from_terminal": 0,
+    "invalid_transition_pairs": 0,
+    "jobs_with_multiple_terminal_transitions": 0,
+    "guard_trigger_rejections_in_logs": 0,
+    "duplicate_publications": "0"
+  }
+}

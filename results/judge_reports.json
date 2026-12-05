@@ -1,0 +1,31 @@
+{
+  "judge_model": "openai/gpt-4.1-mini",
+  "results": [
+    {
+      "run": "real_clean",
+      "job_id": "e98f1daf-7c0b-47c1-a2cc-892a3ebc8391",
+      "scores": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "structure": 5,
+        "unsupported_claims": []
+      },
+      "judge_tokens_in": 1218,
+      "judge_tokens_out": 32,
+      "judge_cost_usd": 0.0005384000000000001
+    },
+    {
+      "run": "real_kill_during_llm_call",
+      "job_id": "56ad4d90-f805-42c7-949e-eeac4d5d714d",
+      "scores": {
+        "faithfulness": 5,
+        "coverage": 5,
+        "structure": 5,
+        "unsupported_claims": []
+      },
+      "judge_tokens_in": 1191,
+      "judge_tokens_out": 27,
+      "judge_cost_usd": 0.0005196
+    }
+  ]
+}

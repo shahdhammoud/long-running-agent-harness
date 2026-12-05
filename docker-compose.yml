@@ -1,0 +1,22 @@
+# Infrastructure for the harness. Only PostgreSQL is required: it is the single
+# durable store for job state, step results, the event inbox, timers and the
+# publication test service (separate schema `pub`).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: harness
+      POSTGRES_PASSWORD: harness
+      POSTGRES_DB: harness
+    ports:
+      - "55432:5432"
+    command: ["postgres", "-c", "max_connections=200", "-c", "synchronous_commit=on", "-c", "fsync=on"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U harness"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
