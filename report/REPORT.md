@@ -579,7 +579,7 @@ The scheduler (`engine.claim`) is one serialized transaction that decides which 
 | **P3** ≥3 users, 2 classes, 3 phases, a heavy user, ≥3 seeded runs per policy, n reported | `experiments/part3_load.py` (4 users, seeds 101–103) | §4 setup and tables |
 | **P3** all six metric groups | | §4 tables, `fig/*.png` |
 | **P3** step-boundary limitation explained | | §4 interpretation |
-| Deliverables: README, scripts, automated checks, report with environment, raw data, charts | | README §7; `tests/` (25); `results/`; this report |
+| Deliverables: README, scripts, automated checks, report with environment, raw data, charts | | README §7; `tests/` (26); `results/`; this report |
 | The six report questions | | §5 |
 
 ## 6. Limitations and threats to validity
