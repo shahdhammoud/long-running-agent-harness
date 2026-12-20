@@ -357,7 +357,6 @@ WORKER_ID=w1 .venv/bin/python -m harness.worker
 .venv/bin/python experiments/part2_lifecycle.py 30     # approvals, deadlines, duplicates, races, restarts
 .venv/bin/python experiments/part3_load.py all         # FIFO, fair, fair_wc with 6 seeds each (~65 min)
 .venv/bin/python experiments/part3_weights_aging.py   # weights 3:2:1 vs share; priority aging on/off (~4 min)
-.venv/bin/python experiments/judge_reports.py          # optional: quality check of the real reports by a judge model
 bash scripts/cli_demo.sh                               # CLI end to end (needs a running stack)
 .venv/bin/python scripts/trace_job.py <job_id>         # correlated timeline from all components' logs
 .venv/bin/python experiments/check_results.py          # checks every criterion against results/
