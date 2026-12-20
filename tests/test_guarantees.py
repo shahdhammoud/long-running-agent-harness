@@ -40,6 +40,7 @@ def publications(jid) -> int:
 
 
 # ----------------------------------------------------------------------------- unit level
+@pytest.mark.recovery
 def test_backoff_is_bounded_and_growing():
     p = RetryPolicy(timeout_s=1, max_attempts=5, backoff_base_s=0.5, backoff_max_s=4)
     lo = [p.backoff(a, 0.0) for a in range(1, 7)]
@@ -48,6 +49,7 @@ def test_backoff_is_bounded_and_growing():
     assert all(0.8 * min(4, 0.5 * 2 ** (a - 1)) <= p.backoff(a, 0.5) <= 1.2 * min(4, 0.5 * 2 ** (a - 1)) for a in range(1, 7))
 
 
+@pytest.mark.lifecycle
 def test_event_decision_rules():
     s = settings()
     from datetime import datetime, timedelta, timezone
@@ -66,6 +68,7 @@ def test_event_decision_rules():
 
 
 # ----------------------------------------------------------------------------- idempotency
+@pytest.mark.recovery
 def test_idempotent_job_creation(stack):
     c = c_(stack)
     body = {"tenant_id": "t1", "idempotency_key": "same-key", "approval": "none", "sim": FAST}
@@ -86,6 +89,7 @@ def test_idempotent_job_creation(stack):
     assert c.post("/jobs", json={**body, "tenant_id": "t2"}).json()["job_id"] != ids[0]
 
 
+@pytest.mark.recovery
 def test_lost_ack_does_not_duplicate_publication(stack):
     c = c_(stack)
     jid = new_job(c, faults={"publish": {"1": "drop_ack"}})
@@ -97,6 +101,7 @@ def test_lost_ack_does_not_duplicate_publication(stack):
     assert j["publication"]["replayed"] is True
 
 
+@pytest.mark.recovery
 def test_publish_outcome_is_reconciled_after_last_attempt(stack):
     """Every acknowledgement is lost: the lookup by key finds the publication, so the job succeeds."""
     stack.kill("w1")
@@ -113,6 +118,7 @@ def test_publish_outcome_is_reconciled_after_last_attempt(stack):
 
 
 # ----------------------------------------------------------------------------- recovery
+@pytest.mark.recovery
 def test_resume_after_crash_between_steps(stack):
     c = c_(stack)
     stack.kill("w1")
@@ -129,6 +135,7 @@ def test_resume_after_crash_between_steps(stack):
     assert publications(jid) == 1
 
 
+@pytest.mark.recovery
 def test_resume_after_kill_during_llm_call_by_other_worker(stack):
     c = c_(stack)
     jid = new_job(c, sim={"draft_delay_s": 3.0})
@@ -143,6 +150,7 @@ def test_resume_after_kill_during_llm_call_by_other_worker(stack):
     assert publications(jid) == 1
 
 
+@pytest.mark.recovery
 def test_transient_errors_bounded_then_failed(stack):
     c = c_(stack)
     jid = new_job(c, faults={"transient": {"draft": 99}})
@@ -153,6 +161,7 @@ def test_transient_errors_bounded_then_failed(stack):
 
 
 # ----------------------------------------------------------------------------- terminal states
+@pytest.mark.lifecycle
 def test_terminal_states_are_absorbing(stack):
     c = c_(stack)
     jid = new_job(c)
@@ -181,6 +190,7 @@ def _waiting_job(c, **kw):
     return jid, j["approval_request"]["approval_id"]
 
 
+@pytest.mark.lifecycle
 def test_duplicate_event_single_transition(stack):
     c = c_(stack)
     jid, aid = _waiting_job(c)
@@ -191,6 +201,7 @@ def test_duplicate_event_single_transition(stack):
     assert publications(jid) == 1
 
 
+@pytest.mark.lifecycle
 def test_stale_and_wrong_state_approvals_ignored(stack):
     c = c_(stack)
     jid, aid = _waiting_job(c)
@@ -201,6 +212,7 @@ def test_stale_and_wrong_state_approvals_ignored(stack):
 
 
 @pytest.mark.parametrize("state", ["QUEUED", "RUNNING", "WAITING_EVENT"])
+@pytest.mark.lifecycle
 def test_cancel_in_each_state(stack, state):
     c = c_(stack)
     if state == "QUEUED":
@@ -226,6 +238,7 @@ def test_cancel_in_each_state(stack, state):
     assert publications(jid) == 0
 
 
+@pytest.mark.lifecycle
 def test_deadline_while_waiting(stack):
     c = c_(stack)
     jid, aid = _waiting_job(c, deadline_s=2)
@@ -236,6 +249,7 @@ def test_deadline_while_waiting(stack):
     assert c.get(f"/jobs/{jid}").json()["status"] == "TIMED_OUT"
 
 
+@pytest.mark.lifecycle
 def test_wait_survives_restart(stack):
     c = c_(stack)
     jid, aid = _waiting_job(c)
@@ -256,6 +270,7 @@ def _max_overlap(intervals):
     return best
 
 
+@pytest.mark.scheduling
 def test_concurrency_limits_respected(stack):
     stack.kill("w1")
     env = {"MAX_ACTIVE_STEPS": "3", "MAX_ACTIVE_PER_TENANT": "1", "WORKER_SLOTS": "4"}
@@ -272,6 +287,7 @@ def test_concurrency_limits_respected(stack):
         assert _max_overlap([(r["started_at"], r["finished_at"]) for r in runs if r["tenant_id"] == t]) <= 1
 
 
+@pytest.mark.scheduling
 def test_admission_limit_rejects_with_429(stack):
     st2 = Stack(env={"MAX_QUEUED": "3", "MAX_QUEUED_PER_TENANT": "2"}, tag="test2", api_port=18081, pub_port=18090)
     st2.start_api()
@@ -291,6 +307,7 @@ def test_admission_limit_rejects_with_429(stack):
         st2.down()
 
 
+@pytest.mark.scheduling
 def test_waiting_jobs_are_bounded(stack):
     """Jobs waiting for approval hold no slot, but their number is limited at admission."""
     _waiting_job(c_(stack))
@@ -303,6 +320,7 @@ def test_waiting_jobs_are_bounded(stack):
         st2.down()
 
 
+@pytest.mark.scheduling
 def test_fair_scheduler_does_not_starve_light_tenant(stack):
     stack.kill("w1")
     stack.start_worker("w1", env={"MAX_ACTIVE_STEPS": "1", "SCHED_POLICY": "fair"})
@@ -315,6 +333,7 @@ def test_fair_scheduler_does_not_starve_light_tenant(stack):
     assert unfinished_heavy >= 4    # the light job finished while most of the heavy backlog was still queued
 
 
+@pytest.mark.lifecycle
 def test_approval_received_before_deadline_is_honoured_after_worker_outage(stack):
     """Rule 2: an event takes effect at its durable receipt, even if processed after the deadline."""
     c = c_(stack)
@@ -328,6 +347,7 @@ def test_approval_received_before_deadline_is_honoured_after_worker_outage(stack
     assert publications(jid) == 1
 
 
+@pytest.mark.lifecycle
 def test_cancel_racing_approval_follows_receipt_order(stack):
     """Approve and cancel fired together many times: cancel wins unless publish was already claimed; never a violation."""
     c = c_(stack)
@@ -355,6 +375,7 @@ def test_cancel_racing_approval_follows_receipt_order(stack):
             assert final == "SUCCEEDED" and publications(jid) == 1
 
 
+@pytest.mark.scheduling
 def test_token_budget_is_a_hard_limit(stack):
     stack.kill("w1")
     stack.start_worker("w1", env={"MAX_JOB_TOKENS": "50"})
@@ -365,6 +386,7 @@ def test_token_budget_is_a_hard_limit(stack):
     assert publications(jid) == 0
 
 
+@pytest.mark.scheduling
 def test_waiting_job_holds_no_execution_slot(stack):
     stack.kill("w1")
     stack.start_worker("w1", env={"MAX_ACTIVE_STEPS": "1"})
@@ -375,6 +397,7 @@ def test_waiting_job_holds_no_execution_slot(stack):
     assert c.get(f"/jobs/{waiting}").json()["status"] == "WAITING_EVENT"
 
 
+@pytest.mark.lifecycle
 def test_rejection_redrafts_with_new_approval_id(stack):
     c = c_(stack)
     jid, aid1 = _waiting_job(c)
@@ -390,6 +413,7 @@ def test_rejection_redrafts_with_new_approval_id(stack):
     assert j["status"] == "FAILED" and "rejected" in j["terminal_reason"]     # MAX_REVISIONS=1 exhausted
 
 
+@pytest.mark.lifecycle
 def test_event_body_job_id_must_match_url(stack):
     c = c_(stack)
     jid, aid = _waiting_job(c)
@@ -402,6 +426,7 @@ def test_event_body_job_id_must_match_url(stack):
     assert wait_status(c, jid, "SUCCEEDED")["status"] == "SUCCEEDED"
 
 
+@pytest.mark.scheduling
 def test_worker_can_join_a_busy_system(stack):
     """Regression: a worker starting under load must not run DDL (deadlocked before the fix)."""
     c = c_(stack)
@@ -412,6 +437,7 @@ def test_worker_can_join_a_busy_system(stack):
         assert wait_status(c, j, ("SUCCEEDED", "FAILED"), timeout=120)["status"] == "SUCCEEDED"
 
 
+@pytest.mark.lifecycle
 def test_event_id_reused_for_other_job_is_rejected(stack):
     """event_id is a global dedup key: reusing it for another job must not be silently merged."""
     c = c_(stack)

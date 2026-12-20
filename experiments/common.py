@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import platform
 import subprocess
 import time
@@ -15,8 +16,8 @@ import numpy as np
 from harness import db
 from harness.config import ROOT, settings
 
-RESULTS = ROOT / "results"
-RESULTS.mkdir(exist_ok=True)
+RESULTS = ROOT / os.environ.get("RESULTS_DIR", "results")
+RESULTS.mkdir(parents=True, exist_ok=True)
 
 
 def client(st) -> httpx.Client:

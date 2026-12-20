@@ -4,35 +4,43 @@ A harness that runs a multi-step report-writing agent. It persists progress, sur
 crashes, waits for external approval without holding an execution slot, enforces deadlines and
 cancellation, and schedules many users' work fairly under overload.
 
-* **Report with measurements and answers to the assignment questions:** [`report/REPORT.md`](report/REPORT.md)
-* **Raw measurements:** `results/*.json` and `results/part3/` (a repeat of Parts 1–2 on the final code is in `results/replication/`). Generated tables: `report/tables.md`. Charts: `report/fig/`.
+* **Report:** [`report/REPORT.pdf`](report/REPORT.pdf)
+* **Raw measurements:** `results/`. Generated tables: [`report/tables.md`](report/tables.md). Charts: `report/fig/`.
 
-### What running it needs
+## Quick start
 
-I kept the setup small: Docker (for one PostgreSQL container) and Python 3.12. The tests and the
-three main experiments use a deterministic LLM/tool simulator, so they need **no API key and no
-VPN**. The full test suite takes about 3 minutes (setup details in §7):
+I kept the setup small: Docker (for one PostgreSQL container) and Python 3.12. No API key or VPN is
+needed, because the tests and the three main experiments use a seeded simulator of the model and tools.
 
 ```bash
-docker compose up -d
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-PYTHONPATH=. .venv/bin/python -m pytest -q tests          # 26 tests
+bash scripts/verify.sh
 ```
 
-The only part that calls a real model is the real-LLM run (`experiments/real_llm_run.py`). I ran it
-against the course Qwen server, which is reachable only over the university VPN; its measurements
-are committed in `results/real_llm_run.json` and discussed in Report §1. It works with any
-OpenAI-compatible endpoint by changing `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env`.
+This starts the database, installs the dependencies, runs the 28 tests and recomputes the report's main
+results from the raw data. It takes about 3 minutes after installation and ends with `All checks passed.`
 
-Where each part of the assignment is covered:
+### By graded area
 
-| Area | Report | Code / tests |
-|---|---|---|
-| Recovery and idempotency | §2 | `harness/worker.py`, `harness/engine.py`, `experiments/part1_recovery.py` |
-| Event-driven lifecycle | §3 | `harness/engine.py` (events, deadlines), `experiments/part2_lifecycle.py` |
-| Backpressure and scheduling | §4 | `harness/engine.py` (`claim`, admission), `experiments/part3_load.py`, `part3_weights_aging.py` |
-| Answers to the six questions | §5 | |
-| Requirement-by-requirement evidence | §B | `tests/test_guarantees.py` |
+| Area | Points | Command | What it shows | Report |
+|---|---:|---|---|---|
+| Recovery and idempotency | 30 | `bash scripts/verify.sh recovery` | Killed jobs resume by themselves; a lost acknowledgement never publishes twice | §4 |
+| Event-driven lifecycle | 25 | `bash scripts/verify.sh lifecycle` | Approvals, deadlines, cancellation, duplicates, and the race rule | §5 |
+| Backpressure and scheduling | 25 | `bash scripts/verify.sh scheduling` | Limits hold; light users wait less under the fair policy than under FIFO | §6 |
+| Reproducibility and analysis | 20 | `bash scripts/verify.sh reproducibility` | Same inputs for each policy, one code version, real-model runs | §2, §7–9 |
+
+Each command prints one PASS or FAIL line per criterion, with the measured value. To repeat an area's
+experiment now instead of only checking the saved results, add `--live`:
+
+```bash
+bash scripts/verify.sh recovery --live      # about 2 min (lifecycle: 5 min, scheduling: 12 min)
+```
+
+Live results go to `runs/live/`, so the saved measurements are not touched. §7 has the full-size
+commands. The appendix of the report maps every requirement to its code and evidence.
+
+Only `experiments/real_llm_run.py` calls a real model. I ran it on the course Qwen server (university
+VPN); the measurements are in `results/real_llm_run.json`. It works with any OpenAI-compatible endpoint
+set in `.env`.
 
 ---
 
@@ -59,7 +67,7 @@ Why not the two suggested options:
 | Event dedup, correlation, race rule | Hand-written in both alternatives. | Signals are not deduplicated by business id; races handled in workflow code. | Primary key on `event_id`; the race rule is enforced under the job row lock (one place to reason about). |
 | Determinism constraints | none | Workflow code must be deterministic; LLM calls must be Activities. | none |
 | Moving parts to run and reproduce | Broker + DB + app | Temporal server + its DB + workers | **One DB container + Python processes** |
-| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 26 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §6). |
+| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 28 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §9). |
 
 The deciding argument: the assignment grades *how* durability, deduplication, races and fairness
 are achieved. With a single transactional store every guarantee is an explicit SQL predicate under
@@ -73,7 +81,7 @@ workload: a claim takes about 1 ms, while steps take 0.1–10 s (real LLM: ~1–
 | **Durable state** | Every job's status, next step, attempt, agent memory (`context`), lease, approval correlation and deadline live in `jobs`. Step outputs live in `step_results(job_id, step_seq)`. Events, transitions and external calls each have their own table. `fsync=on`, `synchronous_commit=on`. Workers keep nothing durable in memory. | `harness/schema.sql` |
 | **Redelivery** | A runnable job is the row predicate `status='QUEUED' AND ready_at<=now()`. It stays runnable until a step commit or a terminal transition changes it, so work cannot be lost. A crashed or stalled holder loses the lease. The sweeper (every 0.25 s, in every worker) re-queues expired leases and counts the lost attempt. | `engine.claim`, `engine.expire_leases` |
 | **Recovery** | Workers are stateless and resume from the DB: the job resumes at `next_step` with the persisted `context`. A restarted worker with the same `WORKER_ID` reclaims its previous incarnation's leases at startup (no TTL wait); any other worker takes over after the TTL. Calls in flight at the crash are marked `uncertain`. No manual state change is ever needed. | `engine.reclaim_own`, `engine.requeue_lost` |
-| **Workload control** | Global limit `MAX_ACTIVE_STEPS` and per-tenant limit `MAX_ACTIVE_PER_TENANT`, both counted inside the serialized claim transaction. Admission limits `MAX_QUEUED` / `MAX_QUEUED_PER_TENANT` give an observable `429` + `Retry-After` and are logged in `admissions`. A weighted-fair policy with priority aging. Waiting jobs hold no slot. | `engine.claim`, `engine.create_job` |
+| **Workload control** | Global limit `MAX_ACTIVE_STEPS` and per-tenant limit `MAX_ACTIVE_PER_TENANT`, both counted inside the serialized claim transaction. Admission limits `MAX_QUEUED` / `MAX_QUEUED_PER_TENANT` / `MAX_WAITING` give an observable `429` + `Retry-After` and are logged in `admissions`. A weighted-fair policy with priority aging. Waiting jobs hold no slot. | `engine.claim`, `engine.create_job` |
 
 ### 1.3 Message delivery settings
 
@@ -89,8 +97,7 @@ workload: a claim takes about 1 ms, while steps take 0.1–10 s (real LLM: ~1–
 `requirements.txt` (exact pins of the direct dependencies, Python 3.12), `pyproject.toml` (same pins) and
 `requirements-lock.txt` (the full transitive closure with exact versions; `pip install -r requirements-lock.txt` for a
 bit-for-bit environment). Postgres: image
-`postgres:16-alpine`. PyPI was unreachable from the development machine, so the virtualenv was
-built from a local package cache with exactly these versions.
+`postgres:16-alpine`.
 
 ## 2. Components
 
@@ -117,7 +124,8 @@ built from a local package cache with exactly these versions.
 | `harness/pubsvc.py` | Test publication service with idempotency keys and `drop_ack` / `error_503` faults |
 | `harness/api.py`, `scripts/cli.py` | HTTP API and CLI |
 | `experiments/*.py` | Reproducible experiments (Part 1/2/3, real LLM) and the analysis script |
-| `tests/test_guarantees.py` | Automated checks of the key guarantees (26 tests) |
+| `tests/test_guarantees.py` | Automated checks of the key guarantees (28 tests) |
+| `scripts/verify.sh`, `experiments/check_results.py` | Setup, tests and result checks, by graded area |
 | `scripts/trace_job.py`, `scripts/cli_demo.sh` | Correlated per-job log timeline; CLI end-to-end demo |
 
 ## 3. The agent and its steps
@@ -273,7 +281,7 @@ pass its own `event_id` (an un-deduplicated second cancel is harmless: it is rec
    * A cancel received before a step's result is committed wins: the result is discarded and no new step starts.
    * A step result committed after the deadline is discarded (`TIMED_OUT`).
    * An approval received before the deadline is honoured even if it is processed later (e.g. the worker was down). The job then goes straight to the commit point, because no cancel/deadline window is left.
-   * **Approval vs cancel: the cancel wins unless the publish step has already been claimed.** If the cancel is received first, the approval is `ignored_terminal`. If the approval is received first, the job is queued for `publish`; a cancel received before publish is claimed still cancels it, because a job with a pending event is not claimable. A cancel received after the claim is `too_late_commit_point`. (Measured in Report §3, scenario 5a: 17 / 11 / 2 trials for the three orders, 0 violations.)
+   * **Approval vs cancel: the cancel wins unless the publish step has already been claimed.** If the cancel is received first, the approval is `ignored_terminal`. If the approval is received first, the job is queued for `publish`; a cancel received before publish is claimed still cancels it, because a job with a pending event is not claimable. A cancel received after the claim is `too_late_commit_point`. (Measured in Report §5: 18 / 11 / 1 trials for the three orders, 0 violations.)
 3. **Commit point:** once the publish step has been claimed, cancel and deadline no longer apply.
    The publication is idempotent and finishes (`SUCCEEDED`) or exhausts its retries (`FAILED`).
    A later cancel is recorded as `too_late_commit_point`. **No compensation is ever needed:** no
@@ -281,8 +289,8 @@ pass its own `event_id` (an un-deduplicated second cancel is harmless: it is rec
    publication both happen inside `publish`.
 
    *Edge cases of the commit point:*
-   * **Deadline overrun.** Past the commit point the deadline no longer applies, so a job can finish after `deadline_at`. The overrun is bounded: at most 6 attempts × 3 s timeout + backoff 0.5+1+2+4+8 s (+20 % jitter) ≈ **37 s**.
-   * **Publish exhausts its retries after the side effect.** E.g. 6 lost acknowledgements in a row: the job ends `FAILED` ("step publish exhausted 6/6 attempts …"), although the publication may exist in the service. The outcome is *uncertain*, not "not published". The publication is still unique (idempotency key), and `GET /publications?job_id=…` on the service resolves it. An automatic reconcile step (query the service by key before failing) is the natural extension; it is not implemented.
+   * **Deadline overrun.** Past the commit point the deadline no longer applies, so a job can finish after `deadline_at`. The overrun is bounded: at most 6 attempts × 3 s timeout + backoff 0.5+1+2+4+8 s (+20 % jitter) + a final 2 s lookup ≈ **39 s**.
+   * **Every acknowledgement is lost.** After the last attempt the worker looks the publication up (`GET /publications?job_id=…`). If it exists, the job is `SUCCEEDED` with `reconciled: true`; if not, it is `FAILED` with `publication lookup: not found`. If the service cannot be reached, the reason says `outcome uncertain`. The lookup is not made when the worker itself dies during the last attempt.
 
 ### Cancellation boundaries
 
@@ -312,7 +320,7 @@ pass its own `event_id` (an un-deduplicated second cancel is harmless: it is rec
 * the *logical publication* in the test publication service (via its idempotency key).
 
 LLM and tool calls are **at-least-once**. A call whose worker died has an unknown outcome
-(`calls.outcome='uncertain'`) and is repeated. See the report for how often this happens and what
+(`calls.outcome='uncertain'`) and is repeated. See Report §4 for how often this happens and what
 it costs.
 
 ## 7. Setup and running
@@ -347,12 +355,12 @@ WORKER_ID=w1 .venv/bin/python -m harness.worker
 .venv/bin/python experiments/real_llm_run.py           # real LLM: clean run + SIGKILL during a real LLM call
 .venv/bin/python experiments/part1_recovery.py 5       # crash/ack-loss/transient scenarios, 5 reps each
 .venv/bin/python experiments/part2_lifecycle.py 30     # approvals, deadlines, duplicates, races, restarts
-.venv/bin/python experiments/part3_load.py all 101 102 103   # FIFO vs fair, 3 seeds each (~35 min)
-.venv/bin/python experiments/part3_load.py policy fair_wc 101 102 103   # work-conserving ablation (~17 min)
+.venv/bin/python experiments/part3_load.py all         # FIFO, fair, fair_wc with 6 seeds each (~65 min)
 .venv/bin/python experiments/part3_weights_aging.py   # weights 3:2:1 vs share; priority aging on/off (~4 min)
 .venv/bin/python experiments/judge_reports.py          # optional: quality check of the real reports by a judge model
 bash scripts/cli_demo.sh                               # CLI end to end (needs a running stack)
 .venv/bin/python scripts/trace_job.py <job_id>         # correlated timeline from all components' logs
+.venv/bin/python experiments/check_results.py          # checks every criterion against results/
 .venv/bin/python experiments/analyze.py                # -> report/tables.md, report/fig/*.png
 ```
 
@@ -366,6 +374,7 @@ bash scripts/cli_demo.sh                               # CLI end to end (needs a
 | `MAX_ACTIVE_STEPS` | 4 | global concurrently executing steps |
 | `MAX_ACTIVE_PER_TENANT` | 2 | per-tenant concurrently executing steps (fair policy) |
 | `MAX_QUEUED` / `MAX_QUEUED_PER_TENANT` | 200 / 100 | admission bounds (QUEUED+RUNNING jobs); `429` + `Retry-After` when exceeded |
+| `MAX_WAITING` | 500 | jobs waiting for approval; `429` (`rejected_waiting_limit`) when reached |
 | `SCHED_POLICY` | `fair` | `fair` (weighted fair queuing across tenants, hard per-tenant cap), `fair_wc` (same, but the cap is work-conserving: idle slots may be borrowed) or `fifo` (shared FIFO baseline) |
 | `AGING_S_PER_PRIORITY` | 10 | priority aging inside a tenant |
 | `WORKER_SLOTS` | 4 | executor tasks per worker process |

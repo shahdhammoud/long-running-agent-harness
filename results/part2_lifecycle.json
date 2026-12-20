@@ -1,18 +1,20 @@
 {
   "environment": {
-    "date": "2026-12-05T18:41:26.717296+00:00",
+    "date": "2026-12-20T17:48:50.782013+00:00",
     "host": "shahd-hl-Thin-GF63-12VF",
     "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
     "python": "3.12.3",
     "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
     "cores": "16",
     "mem": "15Gi",
-    "postgres": "postgres (PostgreSQL) 16.16",
+    "postgres": "",
     "lease_ttl_s": 5.0,
     "heartbeat_s": 1.0,
     "sweep_interval_s": 0.25,
+    "git_commit": "abc0d79",
+    "git_dirty": false,
     "llm_model": "qwen3.8",
-    "llm_base_url": "http://10.32.15.88:4000/v1"
+    "llm_base_url": ""
   },
   "trials": 30,
   "reps": 10,
@@ -25,61 +27,61 @@
   "scenarios": {
     "approval_on_time": [
       {
-        "job_id": "d9d1bf4f-3c25-4062-af5a-82e386e3731f",
+        "job_id": "aba2c597-d679-48b0-8d36-85ec22091aaa",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "33852a51-31f9-4c93-ac19-076ccd11f0f1",
+        "job_id": "4dfa269a-d96e-4b01-899f-6371e324252c",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "bd3a5682-ec96-4856-b66a-eeeec88832bd",
+        "job_id": "c13b4c3a-cc39-421f-9733-cf1b2449ef6a",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "f7c6532a-6f94-4c1b-8849-87f080986a61",
+        "job_id": "ebf1bed2-8be5-45b1-a6a5-ced0e702c996",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "f191ceda-f370-40cf-8383-68b769d11975",
+        "job_id": "a2d48a96-e20b-4bb7-9254-baef210bf839",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "9767e71a-a01d-45ff-94ac-9fb9de55d960",
+        "job_id": "5e8093fb-d240-433e-bcf0-ea73fa3e3df7",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "81c51148-f346-43b2-b2fb-c337c46c7368",
+        "job_id": "c9b60d50-d74c-4247-98e2-adc07031cdbb",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "2958fd63-0dba-4c8d-8af6-745224b2425f",
+        "job_id": "01b80c23-2f24-4663-bb87-2818a924d16b",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "f9a89c63-61df-495c-b4a7-72ad821fe11d",
+        "job_id": "b27f856a-0338-4b75-b725-1162c2d274a8",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
       },
       {
-        "job_id": "cc9f5d17-5a65-4c50-997a-3cf42c3d1c41",
+        "job_id": "dd2b4e3d-0517-4245-9006-c8061b5fd0c0",
         "status": "SUCCEEDED",
         "http": 202,
         "publications": 1
@@ -87,79 +89,79 @@
     ],
     "approval_timeout": [
       {
-        "job_id": "63c69883-092a-466d-a84f-6f61c09d5978",
+        "job_id": "cbb21f91-243f-4ca9-8e36-e9907cba572f",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.479123+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.111267,
+        "reason": "deadline 2026-12-20T17:49:13.306402+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.118793,
         "was_waiting": true
       },
       {
-        "job_id": "dbd161ee-cb58-4f18-9fe1-8825d9d6eeaa",
+        "job_id": "7e716ed9-6202-4d53-80f2-7e540ebce3b2",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.510061+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.097816,
+        "reason": "deadline 2026-12-20T17:49:13.336415+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.098987,
         "was_waiting": true
       },
       {
-        "job_id": "418344ca-c146-46be-9f20-b898e99c6212",
+        "job_id": "df9a959e-089d-4c48-bfd5-7957f15e4642",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.537992+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.065079,
+        "reason": "deadline 2026-12-20T17:49:13.367235+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.08586,
         "was_waiting": true
       },
       {
-        "job_id": "d46a00cb-e8e1-4f33-8008-fb0d078519f8",
+        "job_id": "4b2a11bd-3967-4117-b365-af9e7672ab73",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.558161+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.055532,
+        "reason": "deadline 2026-12-20T17:49:13.388763+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.054803,
         "was_waiting": true
       },
       {
-        "job_id": "4f82a424-2d83-4058-bc3c-acacd053c339",
+        "job_id": "63dc1402-9246-4f05-a932-80809553f6ca",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.585675+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.311922,
+        "reason": "deadline 2026-12-20T17:49:13.402117+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.061857,
         "was_waiting": true
       },
       {
-        "job_id": "6ee003b1-b2eb-48ab-bdf2-61b066608d38",
+        "job_id": "99a73851-a2d7-4d6c-b7cf-2b455ee3645a",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.609721+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.305328,
+        "reason": "deadline 2026-12-20T17:49:13.417480+00:00 passed while waiting for approval",
+        "timeout_lateness_s": 0.055218,
         "was_waiting": true
       },
       {
-        "job_id": "d8af21c2-281a-431f-a1d5-c4ad69769959",
+        "job_id": "6791e94e-8fb6-463f-a5df-07f078798683",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.632005+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.256838,
-        "was_waiting": true
-      },
-      {
-        "job_id": "ac5f77a0-7a7b-4c1d-a4f1-2645421cd7cb",
-        "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:41:48.652880+00:00 passed while waiting for approval",
-        "timeout_lateness_s": 0.25184,
-        "was_waiting": true
-      },
-      {
-        "job_id": "419577fe-db1a-4b60-ac75-a348dbf86756",
-        "status": "TIMED_OUT",
-        "reason": "deadline passed before step result was committed",
-        "timeout_lateness_s": 0.007658,
+        "reason": "deadline 2026-12-20T17:49:13.428102+00:00 passed in queue",
+        "timeout_lateness_s": 0.342606,
         "was_waiting": false
       },
       {
-        "job_id": "8667432e-53f8-42d7-b8d5-044c13c2f46e",
+        "job_id": "ddfc2ee7-d653-4c15-84d7-634ae6f1a59f",
         "status": "TIMED_OUT",
-        "reason": "deadline passed before step result was committed",
-        "timeout_lateness_s": 0.00472,
+        "reason": "deadline 2026-12-20T17:49:13.439305+00:00 passed in queue",
+        "timeout_lateness_s": 0.337793,
+        "was_waiting": false
+      },
+      {
+        "job_id": "5c038685-3a10-4cfe-94b3-1b455dcaec84",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-20T17:49:13.449565+00:00 passed in queue",
+        "timeout_lateness_s": 0.303805,
+        "was_waiting": false
+      },
+      {
+        "job_id": "3ff75330-02dd-42dc-b873-b7719204abda",
+        "status": "TIMED_OUT",
+        "reason": "deadline 2026-12-20T17:49:13.459322+00:00 passed in queue",
+        "timeout_lateness_s": 0.30309,
         "was_waiting": false
       }
     ],
     "duplicate_events": [
       {
-        "job_id": "98ac1d4f-6405-4ddc-9b20-b246f1d13604",
+        "job_id": "64b3ef18-292a-48d7-a259-86878d7eede8",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -178,7 +180,7 @@
         "publications": 1
       },
       {
-        "job_id": "3a617726-9dc5-43bc-955d-01f71579a531",
+        "job_id": "2ea32bd0-f6f9-4477-b44c-57bb4e199e45",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -197,7 +199,7 @@
         "publications": 1
       },
       {
-        "job_id": "458c3960-7d80-46c6-be2d-a0aaca73e7eb",
+        "job_id": "6b6b1ce9-6c1c-4a91-b3ab-63754b51f9d4",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -216,7 +218,7 @@
         "publications": 1
       },
       {
-        "job_id": "727a2b1b-9fb7-4903-bc63-0861a0eed4da",
+        "job_id": "89dbaca6-27ee-48e0-aa57-f5fcca624719",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -235,7 +237,7 @@
         "publications": 1
       },
       {
-        "job_id": "431ad0c4-3d27-40d1-8a9e-193785fcff01",
+        "job_id": "401ebc07-347c-4242-810d-4bc1672551a6",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -254,7 +256,7 @@
         "publications": 1
       },
       {
-        "job_id": "0277be71-945a-4d81-9aa2-a3374db80100",
+        "job_id": "3c369786-8d76-4430-b73d-360135ee1775",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -273,7 +275,7 @@
         "publications": 1
       },
       {
-        "job_id": "56b812af-c186-4617-b3db-7b7cb3d4ac15",
+        "job_id": "b1d36610-365e-42c9-9076-61f23ec28cca",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -292,7 +294,7 @@
         "publications": 1
       },
       {
-        "job_id": "631f9c14-ebe0-4aff-b359-fa366160cc1e",
+        "job_id": "ef9891e3-4a20-488b-938d-d2d9139fde23",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -311,7 +313,7 @@
         "publications": 1
       },
       {
-        "job_id": "4b144212-33d7-47bb-8087-b10b42e546f1",
+        "job_id": "43bfa528-917c-4a2b-a1b3-601d42f5ac33",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -330,7 +332,7 @@
         "publications": 1
       },
       {
-        "job_id": "6eaac004-b919-4eab-99ec-f4578bc58847",
+        "job_id": "611e4408-92a3-46e7-b9f5-ee6743cb58c3",
         "status": "SUCCEEDED",
         "http_codes": [
           200,
@@ -352,7 +354,7 @@
     "late_approval": [
       {
         "case": "after_cancel",
-        "job_id": "35700cf4-6477-4501-bbff-df1961fbbd78",
+        "job_id": "662e4ff9-cf01-4d0c-9535-2f69e7488848",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -362,7 +364,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "b0f3c9ec-638a-46bf-9b1e-684d2f6d8148",
+        "job_id": "916d3ed7-7339-44f9-95e4-e2e3052a7973",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -371,7 +373,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "b602cab1-2d92-41b2-b145-7d268ff7aa0f",
+        "job_id": "1d4af31e-f4e3-45c0-bfd3-b17b3f1929b7",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -381,7 +383,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "62e39973-2b57-443f-b20b-77f30bb6e378",
+        "job_id": "8dfc0df4-1c67-4f0b-a108-b246ac6a0252",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -390,7 +392,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "70b1c57d-e25a-470d-ac28-21ca6e4d7cbf",
+        "job_id": "c1a0436a-057e-4512-9fde-0ea4f3704ac0",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -400,7 +402,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "27a8d19c-d677-4e46-b454-eaacef6e406a",
+        "job_id": "15359142-25b1-465e-ac7e-04c7d5bd7954",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -409,7 +411,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "e4d0c876-b758-4f3e-a67e-119f8f55eebc",
+        "job_id": "4c00b89c-1009-43a3-8b17-8f86d28d6ef8",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -419,7 +421,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "8144cfaf-833e-4392-b0b3-00dad04bdef9",
+        "job_id": "6a875b0a-c51f-4057-8864-23f60201d1ff",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -428,7 +430,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "da041695-5b3c-4bd9-8359-67fc42520c94",
+        "job_id": "79c7a8ab-0ecc-4a0b-bc10-bb3eab12ed2e",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -438,7 +440,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "7c7a48a0-3d59-4754-bcc1-3ef3822c4526",
+        "job_id": "9af9376e-1c75-45fa-8123-aac98d2d4ad1",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -447,7 +449,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "3eb6cc35-316b-455d-9d51-b194ccc6dc12",
+        "job_id": "4159e820-dcec-409a-a134-d5901a48b9cc",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -457,7 +459,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "0e510cad-e239-4dd0-b244-959a38063048",
+        "job_id": "5b2de39e-1624-4c53-86b3-635f1f19a66f",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -466,7 +468,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "40f011d3-ddbd-48b3-b342-ba2eb2a5a425",
+        "job_id": "d2ec7a56-9974-49ec-b732-d09d0626d73f",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -476,7 +478,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "3962a295-2ff4-4271-8f2e-3bc33b5df3d2",
+        "job_id": "dceb4c47-23b5-44f3-b7dc-149c3bcab6eb",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -485,7 +487,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "f52f9280-c841-4419-a8bf-1002c9b39c79",
+        "job_id": "c0d2b0cd-56c9-4ff5-8005-7c0d09b77150",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -495,7 +497,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "c9d1c161-14b4-4134-b95e-29941b93a333",
+        "job_id": "c2020d9b-12e1-4072-b31d-2e52cb00a176",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -504,7 +506,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "346513e8-16c9-44e9-965d-21f4f224980c",
+        "job_id": "2007fb4c-501b-4d83-aa1e-470ea841a6e6",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -514,7 +516,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "f2b0738a-44f6-436a-902b-fc82d4b0c12c",
+        "job_id": "56226395-46cb-4bfe-ac07-9e4e83172177",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -523,7 +525,7 @@
       },
       {
         "case": "after_cancel",
-        "job_id": "6042b7e2-13a9-4930-bc6d-b0908bd86e81",
+        "job_id": "ac8a16ca-9518-4e7f-ad56-3646a54c0604",
         "status": "CANCELLED",
         "outcomes": [
           "applied",
@@ -533,7 +535,7 @@
       },
       {
         "case": "after_timeout",
-        "job_id": "42b3eac6-ad86-40ae-9b14-ddb48d3ce564",
+        "job_id": "15954530-77b1-4d90-8657-fe7549eff479",
         "status": "TIMED_OUT",
         "outcomes": [
           "ignored_terminal"
@@ -549,7 +551,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "74cc4cca-dd95-4b2a-924e-0e69f821c8c9",
+        "job_id": "41ec280b-85fb-4759-bc78-84094b91e597",
         "d_a": 0.0511541438766307,
         "d_c": 0.002000860417813355
       },
@@ -560,7 +562,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "d808ea87-d0fa-4911-b763-000b3bc3ae8a",
+        "job_id": "0b1802ac-e156-4ef7-bedc-7a5dd289712b",
         "d_a": 0.02200234546952954,
         "d_c": 0.01785685905190582
       },
@@ -571,7 +573,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "330b0ee4-8843-449c-95e2-192b278c2155",
+        "job_id": "b07a89c6-9f17-4e26-b360-db69c23904c9",
         "d_a": 0.05891769713312099,
         "d_c": 0.0541359589938329
       },
@@ -582,7 +584,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "afa89c5d-707c-4ba1-85fa-d30766164618",
+        "job_id": "567e14b6-f644-4c1e-a599-3af483fd4e97",
         "d_a": 0.07137436541638763,
         "d_c": 0.006955106610353292
       },
@@ -593,7 +595,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "08945ea8-bb39-4638-bcc1-16bad3c72240",
+        "job_id": "6622b241-ea2c-44c8-800e-7f6755e757f5",
         "d_a": 0.033753745574821636,
         "d_c": 0.0023837775550456276
       },
@@ -604,7 +606,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "6cb8e53c-9791-414c-b04a-306373ca0de5",
+        "job_id": "f7e68b6a-7237-408d-af6b-0f3e70a35529",
         "d_a": 0.01749103798428827,
         "d_c": 0.04042842304826899
       },
@@ -615,7 +617,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "02a06980-afa4-4ed4-ae46-b14320363eb8",
+        "job_id": "0ad4afa4-4c07-468a-93dd-800227f0fbb1",
         "d_a": 0.0021228775747090902,
         "d_c": 0.01590701205493188
       },
@@ -626,7 +628,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "a67a3774-3d18-40af-b539-f75f2eaccd89",
+        "job_id": "ad1b19bc-7adf-4afe-8ebf-fd329c0689db",
         "d_a": 0.051990755022361855,
         "d_c": 0.043595318448257335
       },
@@ -637,7 +639,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "92bf263c-9c02-48b8-ad84-d865313a0930",
+        "job_id": "ddc899a3-cc33-494e-a26f-b3c5d59c6518",
         "d_a": 0.017635249763255735,
         "d_c": 0.047141254710072696
       },
@@ -648,7 +650,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "ce201b83-735a-4cbf-a809-74af44212a1b",
+        "job_id": "aeea4868-e6c6-4014-8abb-2d3d52232150",
         "d_a": 0.06475443653422613,
         "d_c": 0.0005199007742448813
       },
@@ -659,7 +661,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "fd3bc817-3c10-41ed-aa5c-9602f8865453",
+        "job_id": "f851a54d-850b-4d04-a520-be153f657076",
         "d_a": 0.06446554014662463,
         "d_c": 0.05585115159905815
       },
@@ -670,7 +672,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "1e80210a-484b-49f4-9107-60419ef6ca80",
+        "job_id": "5050fa6e-8753-4768-8057-bb0ae8fb73b2",
         "d_a": 0.02722004132143935,
         "d_c": 0.012438359984942525
       },
@@ -681,7 +683,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "b8646ac2-eb44-4855-b600-b0ac5031278c",
+        "job_id": "34b2d9fd-d4d6-4199-85fd-0ac8d7515cc7",
         "d_a": 0.0765770457765425,
         "d_c": 0.026927563609010143
       },
@@ -692,7 +694,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "6d8e8773-02f6-473d-8f84-dacd534c181c",
+        "job_id": "f3f821b1-7618-48cc-9d39-11aeaa426d8b",
         "d_a": 0.007419667470411832,
         "d_c": 0.007737310146677121
       },
@@ -703,18 +705,18 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "70909e35-1c5b-4992-8e74-6beb2d3dcc3b",
+        "job_id": "b71d034f-f9bd-480a-9672-5dbac6940bcc",
         "d_a": 0.06779954930779679,
         "d_c": 0.04829808250935129
       },
       {
-        "order": "approve<cancel<publish_claim",
+        "order": "cancel<approve",
         "final": "CANCELLED",
-        "approve_outcome": "applied",
+        "approve_outcome": "ignored_terminal",
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "387aabd3-06b6-4057-bb01-9784670cc601",
+        "job_id": "57bdfdb3-a232-46b9-baa8-8ead7226a285",
         "d_a": 0.06457026186195042,
         "d_c": 0.05837854293550543
       },
@@ -725,7 +727,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "e3e81009-bdbb-4b11-b427-75b94644eea8",
+        "job_id": "319bde13-35f8-4a24-8df3-5d8b902ccbfc",
         "d_a": 0.04289824731637606,
         "d_c": 0.07784926111834965
       },
@@ -736,7 +738,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "87c54a2b-c15c-4dd8-86d2-9afd54300f28",
+        "job_id": "1a8aa634-6d82-4154-bc5b-4670fe6d5e9b",
         "d_a": 0.030282750176668278,
         "d_c": 0.04416325050185816
       },
@@ -747,7 +749,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "6cd109ea-6ec0-493d-b271-02d259b48041",
+        "job_id": "9c0bfdad-0580-4710-93e6-a0800f9449c4",
         "d_a": 0.06635237314023959,
         "d_c": 0.04948158018913969
       },
@@ -758,7 +760,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "5842c718-bade-4b81-adb5-54417d3d1975",
+        "job_id": "aa2a8961-7a85-494b-ab27-f4843b6e2b48",
         "d_a": 0.06893655202486218,
         "d_c": 0.046188171620540966
       },
@@ -769,7 +771,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "df438097-7ba4-40b8-9ce8-cfdd6029d320",
+        "job_id": "85d1f903-8ace-43ff-9337-a4a2d4297ce8",
         "d_a": 0.056365746897193876,
         "d_c": 0.003665950692452977
       },
@@ -780,7 +782,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "4c004389-2cb8-4b23-a6c2-76d5ae8f1758",
+        "job_id": "4d171c6d-5652-412f-872e-6dd16ac54daf",
         "d_a": 0.018231862052123748,
         "d_c": 0.023151037088168572
       },
@@ -791,7 +793,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "97a60fc0-06cc-4295-a8eb-fb0621429ee4",
+        "job_id": "0d31bf56-0d91-4497-a557-4ea2314e5fc3",
         "d_a": 0.0063833581538902,
         "d_c": 0.018623270908882415
       },
@@ -802,7 +804,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "8dca9ad1-459e-4672-9da7-66b57ecff9f9",
+        "job_id": "0f47311a-c4b9-43c7-a0da-1b9c59c191bb",
         "d_a": 0.00808011435277833,
         "d_c": 0.02223788824880737
       },
@@ -813,7 +815,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "5a4c860c-394c-409f-b4b8-5abe9a4d7ba2",
+        "job_id": "276f4425-50b2-4885-a883-b0ff2083d1e0",
         "d_a": 0.050854755541152014,
         "d_c": 0.02918657431760674
       },
@@ -824,7 +826,7 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "a4843f88-6f0f-4f81-9e8a-0011bad6a132",
+        "job_id": "c9bdc719-42a7-4859-84c5-137834414af2",
         "d_a": 0.029614477369350613,
         "d_c": 0.016760562461719017
       },
@@ -835,7 +837,7 @@
         "cancel_outcome": "too_late_commit_point",
         "publications": 1,
         "rule_ok": true,
-        "job_id": "8bd05db7-9f2c-4332-8a4c-66a6a3fa4ead",
+        "job_id": "9f4f55a6-18b4-4b2e-9570-10a5e9b8d5b0",
         "d_a": 0.021358225763929067,
         "d_c": 0.07493236701699953
       },
@@ -846,18 +848,18 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "d39dc68f-6c35-4b54-be6a-7a2efdcb41dc",
+        "job_id": "ddfdfc0c-1b7e-4492-b4ab-f18cd03f2f9a",
         "d_a": 0.05184283081972749,
         "d_c": 0.04873048045335906
       },
       {
-        "order": "approve<publish_claim<cancel",
-        "final": "SUCCEEDED",
+        "order": "approve<cancel<publish_claim",
+        "final": "CANCELLED",
         "approve_outcome": "applied",
-        "cancel_outcome": "too_late_commit_point",
-        "publications": 1,
+        "cancel_outcome": "applied",
+        "publications": 0,
         "rule_ok": true,
-        "job_id": "16cb2cce-b9de-4b12-a7c5-4db6373f0612",
+        "job_id": "4df7c351-8e4c-4fa2-b0b3-fb1079a6abd3",
         "d_a": 0.01369109185584776,
         "d_c": 0.058330143836027935
       },
@@ -868,14 +870,14 @@
         "cancel_outcome": "applied",
         "publications": 0,
         "rule_ok": true,
-        "job_id": "d39d9a56-f7d3-43a7-ac52-fa12d330e266",
+        "job_id": "cefda344-9e7f-4504-b700-0ae6982dd63b",
         "d_a": 0.01307219950095427,
         "d_c": 0.030356435340611825
       }
     ],
     "race_cancel_step_completion": [
       {
-        "job_id": "84d0610b-2744-447b-8274-b485adacc461",
+        "job_id": "1768bf33-c4dd-4e86-9e27-fd73ceedc526",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -883,7 +885,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "7df6f602-6070-44ef-964c-dca67d87c060",
+        "job_id": "3679ca99-ac21-4e89-9af2-0d032337f91f",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -891,7 +893,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "2454054b-82ba-4e0f-b71b-c8654bdc92c5",
+        "job_id": "a108b10b-92e4-4e10-a789-42be85a92070",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -899,7 +901,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "fad26e25-2085-426e-8dbc-356c77314ae2",
+        "job_id": "22a7f795-0179-49b6-ad77-80e7661e481c",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -907,7 +909,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "2e2e8fdf-9196-44a0-b5bb-4ee715ef7840",
+        "job_id": "250ae962-8127-41fa-ba09-308f71f5e1e1",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -915,7 +917,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "6e2aad2c-c89e-4449-ac23-8dbb48409423",
+        "job_id": "38bf0a8c-a140-47f7-ab6e-91fbd7072dd9",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -923,7 +925,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "b1fc3abc-a501-4d9c-82d1-c6b6151e3200",
+        "job_id": "7aa70448-8ddc-46c0-969e-9ff8606e5c3e",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -931,7 +933,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "30f424d0-56e8-4c5e-8d17-083a4835fa2a",
+        "job_id": "ffe43a12-26b8-4875-bf0a-2d0f4349c1fa",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -939,7 +941,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "75ad9916-7573-40d8-a5a0-81b5a4d2bd2d",
+        "job_id": "4f77e4cc-16a4-4aa9-8fa0-b354bd68d75f",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -947,7 +949,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "fed7057d-2396-4a9a-a8bf-2f889472b83d",
+        "job_id": "d0d0d5da-7cc5-4bb3-9a7c-2b310c2a250a",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -955,7 +957,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "f802ed9d-7a7c-4772-9d67-a37eb539f757",
+        "job_id": "121889de-feac-4565-afee-c15dd312f0bf",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -963,7 +965,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "8c774ee2-a8e1-4b50-9799-61c01ddf0dcf",
+        "job_id": "44e58e1d-7f91-4a23-8ad4-4a6dd67c3ecc",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -971,7 +973,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "bb466d9e-8483-4a83-b134-493f61392e2d",
+        "job_id": "3838b41a-017f-46e4-8a35-602501f379f1",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -979,7 +981,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "78bff979-e428-45f9-915f-9625d71a273c",
+        "job_id": "507b1828-4dc0-47bf-93b2-60edb4a59f97",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -987,7 +989,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "ea767084-dd30-49f1-b35b-ee8010ad2f89",
+        "job_id": "73f911bd-d69e-4b78-bfe2-64e2acd8b2ea",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -995,7 +997,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "b3c2b61d-6964-41e8-839f-3ba451e80abe",
+        "job_id": "ef6699a1-5a50-41b1-9167-d01d370f26ac",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1003,7 +1005,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "c864b7a1-5220-41e8-b85d-a5076b324546",
+        "job_id": "1160eb37-6b65-4ed5-bfa9-c1dd1513472f",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -1011,7 +1013,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "7ee14c7b-69e3-4d3b-9e00-3f0d498c3df0",
+        "job_id": "10ae3057-33e4-448a-817a-ae1c2e846051",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1019,7 +1021,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "88382788-702a-436b-872f-f3230f944a8f",
+        "job_id": "d99af6d8-bf7d-40a6-ae4c-fc861fa181f6",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1027,7 +1029,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "f4a56777-18f6-4b92-83ef-a4e1618170ae",
+        "job_id": "c0ec6c32-9f9c-45e4-ac5b-e0bb9936ff5b",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1035,7 +1037,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "fbeafac8-9e2b-4b1a-9c52-1662a0fb2bed",
+        "job_id": "649b41a6-ef20-46b8-a0ff-07390deeed97",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -1043,7 +1045,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "d9b9bfa0-66f4-40ca-a6fd-694b0ad799d5",
+        "job_id": "c3922c59-39cd-4f07-8865-b8f5b6ee4c2c",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1051,15 +1053,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "600cf6d9-b02c-4e67-82f3-1ee43a4a6a53",
-        "final": "CANCELLED",
-        "cancel_outcome": "applied",
-        "order": "cancel<commit",
-        "draft_committed": false,
-        "rule_ok": true
-      },
-      {
-        "job_id": "0a70923a-d5aa-4dfc-96db-c0d2a6215130",
+        "job_id": "4ba17c62-8efc-41cb-9f45-ad94ab00fd44",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -1067,23 +1061,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "985ec2e2-db6a-4ef3-9047-3caf52182817",
-        "final": "CANCELLED",
-        "cancel_outcome": "applied",
-        "order": "cancel<commit",
-        "draft_committed": false,
-        "rule_ok": true
-      },
-      {
-        "job_id": "2ea999ef-e9ab-4467-bf40-6f9b32ee4e61",
-        "final": "CANCELLED",
-        "cancel_outcome": "applied",
-        "order": "cancel<commit",
-        "draft_committed": false,
-        "rule_ok": true
-      },
-      {
-        "job_id": "ed132ca5-5a3d-4c17-82a8-ae4535c836b1",
+        "job_id": "ea8c8e8f-ecac-47ca-b1e5-af07453ce113",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "commit<cancel",
@@ -1091,7 +1069,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "07c16e53-2833-444a-9e2a-266efff0ace6",
+        "job_id": "f3de7c60-a75c-4b9b-8f25-f2b4383af118",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1099,7 +1077,7 @@
         "rule_ok": true
       },
       {
-        "job_id": "8fab2d82-6e6d-49d1-802a-0f5ef5ce0c38",
+        "job_id": "0c425430-3974-47dd-af41-e79a630a65ae",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1107,7 +1085,31 @@
         "rule_ok": true
       },
       {
-        "job_id": "a5150515-c301-40a7-b15a-848804a058ea",
+        "job_id": "98b4eb83-c2d5-4ae5-a3dc-1ae175789b8f",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "commit<cancel",
+        "draft_committed": true,
+        "rule_ok": true
+      },
+      {
+        "job_id": "ed0c4d37-6d76-486f-a53a-315311c9e7ae",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "bfec3526-59eb-482f-8f88-bb30d30d589f",
+        "final": "CANCELLED",
+        "cancel_outcome": "applied",
+        "order": "cancel<commit",
+        "draft_committed": false,
+        "rule_ok": true
+      },
+      {
+        "job_id": "2351cd19-57fb-42c0-bfc1-f9b3615fe28f",
         "final": "CANCELLED",
         "cancel_outcome": "applied",
         "order": "cancel<commit",
@@ -1118,209 +1120,209 @@
     "cancel_states": [
       {
         "from": "QUEUED",
-        "job_id": "2f45af52-c9d4-4997-8810-8ee01e677f92",
+        "job_id": "fe75347a-2559-42c5-9de6-fa34300dfe25",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "aeace529-8351-4e09-8437-11c35df5b07f",
+        "job_id": "ab8d1fa2-e8fa-4a06-9bb5-238d4290c75f",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.020204,
-        "event_to_processing_stopped_s": 0.042638,
+        "event_to_cancelled_s": 0.02208,
+        "event_to_processing_stopped_s": 0.049312,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "1f00d524-5686-45af-a22a-faef12b7a177",
+        "job_id": "55a62585-80e5-4185-9436-ded8c8745b12",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "68e46764-080c-4bd6-bfe9-e6fd328e3ead",
+        "job_id": "d1749714-5637-4e66-8752-2ada8ddaecb2",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "dace175b-c2f0-490a-9880-c323a38260cb",
+        "job_id": "0286df49-caa1-4f5c-9f87-6ceedb87a8d9",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.025739,
-        "event_to_processing_stopped_s": 0.047516,
+        "event_to_cancelled_s": 0.024706,
+        "event_to_processing_stopped_s": 0.046639,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "9afaa5c0-3a7b-462f-bf2b-fc0f50f2da85",
+        "job_id": "9b0160ec-506e-4703-81ca-fa775dff8e39",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "f1e7a511-ef2a-4833-809a-4343a2c3af9d",
+        "job_id": "3c730a94-a5a4-4b3a-9455-bd3c4c3c2e8c",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "90dac43e-95f1-4667-b384-d1dddbb60f4a",
+        "job_id": "e7d33138-5a9d-4ee3-a286-e9707b18dc6f",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.023388,
-        "event_to_processing_stopped_s": 0.0468,
+        "event_to_cancelled_s": 0.0203,
+        "event_to_processing_stopped_s": 0.04227,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "90c20aa3-d725-4f50-aba0-e126a2024ba1",
+        "job_id": "2b5d654a-9a72-4626-909c-688d130a6c38",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "6782ca15-6007-4ebc-84e2-c36fb3e19bf3",
+        "job_id": "5b6e6a1b-03f5-455a-8baa-78198509db17",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "79e21df4-0454-4b7c-b222-4b9a893dfe2c",
+        "job_id": "8a6ddcb4-f4ce-45bd-ae21-1a62a115a57e",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.021324,
-        "event_to_processing_stopped_s": 0.04401,
+        "event_to_cancelled_s": 0.022996,
+        "event_to_processing_stopped_s": 0.040783,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "86e56c92-8daa-47d3-8f03-7706a9d4de82",
+        "job_id": "cdf9aadd-4168-44b3-b40d-d3420608b226",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "00ff4924-43da-490a-9157-b72e5d966d3a",
+        "job_id": "021b543e-c6c8-422c-8972-800dcc18bd6b",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "f1992350-f3a6-4f10-9c56-d70457fd605f",
+        "job_id": "0ab28e0e-2b20-462b-8729-966987970790",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.187832,
-        "event_to_processing_stopped_s": 0.213141,
+        "event_to_cancelled_s": 0.020601,
+        "event_to_processing_stopped_s": 0.04241,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "03c60195-a1bd-4f83-bb44-2e1c1befbe03",
+        "job_id": "805fe647-e613-4edd-8a14-164baf3de943",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "11febe86-8ab1-4e15-90b3-45eecae53f04",
+        "job_id": "61e5a407-fe6b-4dd3-86e7-36da9eeb0a8b",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "f1ec201d-9aa0-4143-86b7-5814405ecfb4",
+        "job_id": "94a9752e-89e7-43be-8ed3-ef9850bc7c05",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.02103,
-        "event_to_processing_stopped_s": 0.043163,
+        "event_to_cancelled_s": 0.018047,
+        "event_to_processing_stopped_s": 0.042665,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "95ad925e-8e78-4e35-b0b6-0951986d572a",
+        "job_id": "0fce89fe-fbae-408d-8943-8ce2dbb15797",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "0acb3b5b-ca11-41d6-9643-9d4ca1c03a02",
+        "job_id": "13e98ad2-5e77-4532-a6db-68c7d5ce8ca6",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "6b92f404-3562-4528-a229-9db3bb144ea1",
+        "job_id": "24dffb2a-ef41-4d1f-ab7b-d50993daf467",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.019279,
-        "event_to_processing_stopped_s": 0.041455,
+        "event_to_cancelled_s": 0.032046,
+        "event_to_processing_stopped_s": 0.063339,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "315d4211-3bee-4d4c-bb3e-98b5c0cdb054",
+        "job_id": "ba5e240d-397e-4c5a-8155-429feafa7956",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "03ef387f-1fd1-413d-81ef-c812fd734b4b",
+        "job_id": "9229ca4f-d663-48ba-8915-36052e02cbdc",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "974f997e-0af3-4ff4-8622-13e481fcedcb",
+        "job_id": "2b3adab6-3f12-4574-ad7f-965bdeb22f59",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.020095,
-        "event_to_processing_stopped_s": 0.043857,
+        "event_to_cancelled_s": 0.025737,
+        "event_to_processing_stopped_s": 0.049819,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "3467c51d-80db-4b1e-ac0f-d6a30b8c11eb",
+        "job_id": "aee79854-24b8-4ad7-a69a-68d9d53b1d28",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "2ed0447f-ed2a-4e08-94b4-d19bc02fd7e9",
+        "job_id": "9b61f5a2-7386-450e-9334-9ca3748f2b2d",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "c422b9ff-9300-4ff7-9b9d-f124c36d96c3",
+        "job_id": "90a495e9-2695-43a8-a07d-ffae25a5fa0e",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.025513,
-        "event_to_processing_stopped_s": 0.047627,
+        "event_to_cancelled_s": 0.019979,
+        "event_to_processing_stopped_s": 0.045717,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "38d3574a-55e4-4029-a887-9dc0928b8d9c",
+        "job_id": "a811b189-8500-4790-b5e4-73b8eb5163bf",
         "status": "CANCELLED"
       },
       {
         "from": "QUEUED",
-        "job_id": "ca240d08-a737-410a-bed8-7a5270747a60",
+        "job_id": "7137eb36-8767-4a56-918b-52aa5adffbfd",
         "status": "CANCELLED",
         "steps_started": 0
       },
       {
         "from": "RUNNING",
-        "job_id": "bee630e8-e816-43ec-ab3b-9e5ed5ccf8b3",
+        "job_id": "b92105a5-4b8f-4180-bdec-001af5946a96",
         "status": "CANCELLED",
-        "event_to_cancelled_s": 0.023441,
-        "event_to_processing_stopped_s": 0.052473,
+        "event_to_cancelled_s": 0.024854,
+        "event_to_processing_stopped_s": 0.051492,
         "steps_started_after_cancel": 0,
         "inflight_call_outcome": "aborted"
       },
       {
         "from": "WAITING_EVENT",
-        "job_id": "6b477022-a07a-49c9-bf70-0947df397e06",
+        "job_id": "0a547fce-ed1c-461c-91d5-17cea374d499",
         "status": "CANCELLED"
       }
     ],
     "rejection": [
       {
         "case": "reject_then_approve",
-        "job_id": "c3aa836c-f458-42e3-858f-7a345a3fbc75",
+        "job_id": "c6d0f207-8127-4ae3-ad09-c233f301ef43",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1333,14 +1335,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "d009796b-33ee-4b90-80b5-a876a398ecc4",
+        "job_id": "3095c5c7-1326-4aeb-8ed2-01f9ce0d68d9",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "2f34b08e-64b9-4076-a822-eed8d59430c0",
+        "job_id": "56409946-e35d-458c-a5f5-364a93960f3d",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1353,14 +1355,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "c1340f6b-daa3-4903-802d-32d76b8b95d7",
+        "job_id": "84297ac7-8058-4205-bda4-54a25ba25827",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "496da6b1-b0bb-4903-b226-81a0fd307425",
+        "job_id": "b8819582-3d24-402b-9314-a451317dc5a2",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1373,14 +1375,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "b3ac98be-363a-4f8c-a829-36cf06731ea6",
+        "job_id": "2fe1c409-27f7-4c6c-9a3a-8fd4dde9f972",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "83d9ebae-391d-4a57-91bf-d4aad13b4e83",
+        "job_id": "1f427d48-be5e-4849-9cf8-4c18a1c8e058",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1393,14 +1395,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "f6b60e0e-0961-4b57-8632-f60ecd3169a9",
+        "job_id": "931a280e-1209-4824-9735-0bf940624368",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "f17d12cb-5906-4c1c-b5df-0903663bd756",
+        "job_id": "b21ea8e3-29d1-45ee-8a6c-00d49bb23fc3",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1413,14 +1415,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "e1c27c6e-adeb-42a3-b9f2-e771aa312399",
+        "job_id": "06d2e19f-c52b-49dc-8114-cdcc0f073ef1",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "fac619f1-3e0b-4142-8486-f56882f384d2",
+        "job_id": "693cd61d-2906-48b9-a0de-aee61c96d71a",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1433,14 +1435,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "da0abc50-ef59-450c-86f1-b1e7f107f1c4",
+        "job_id": "099f2c77-1f79-4c47-9edf-5f0b096bb496",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "a3f6fa58-55d9-490e-a436-d7d5329bfb1b",
+        "job_id": "6c6406d9-30e6-403a-8fcb-6902351aad5a",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1453,14 +1455,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "6869bbdd-a0bd-4b2e-b252-020617fa2d43",
+        "job_id": "4aedecec-34bc-4d81-9258-7f63a7f4e438",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "ebc015ee-c67b-4fef-87fb-8b5884f42ade",
+        "job_id": "158b3d6c-8be1-4fec-8509-0c77b1c9beff",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1473,14 +1475,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "99b2939b-998e-4c4c-93d5-c72bef342f71",
+        "job_id": "696fdf6d-3ed5-43a2-a0a2-87ca96ee282e",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "abea1809-d393-4804-91dd-b69ab46e4ef3",
+        "job_id": "7112bd16-1666-49cf-a4fe-b99745faa579",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1493,14 +1495,14 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "77b15703-61a1-4bef-afc4-b83c6efee23b",
+        "job_id": "e2d2b9c0-156f-4931-9287-7913bf5626ea",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
       },
       {
         "case": "reject_then_approve",
-        "job_id": "900718cc-6efa-4eef-a0a5-5e81cdad1723",
+        "job_id": "b4b7ded3-f246-4135-b15b-b876426fc0a1",
         "status": "SUCCEEDED",
         "draft_version_on_second_request": 2,
         "new_approval_id": true,
@@ -1513,7 +1515,7 @@
       },
       {
         "case": "rejected_twice",
-        "job_id": "3d54719f-0d6c-43e0-a957-07d1f602a8c5",
+        "job_id": "bbc67e03-ce98-4fdb-9c9b-5023c92f6a11",
         "status": "FAILED",
         "reason": "draft rejected by reviewer: still no",
         "publications": 0
@@ -1521,7 +1523,7 @@
     ],
     "invalid_state_event": [
       {
-        "job_id": "a58f1f4b-9bbc-4206-8404-ee6e8b1a077a",
+        "job_id": "3910bf81-621d-49f5-b1b2-c97cdaf638c3",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1529,7 +1531,7 @@
         ]
       },
       {
-        "job_id": "7bf78263-9177-4027-a0de-ff02c2310639",
+        "job_id": "e000fe21-9f13-4f27-8b99-d91cb47c9902",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1537,7 +1539,7 @@
         ]
       },
       {
-        "job_id": "82c40c2d-f7fb-4ce4-9b51-d780f57f8859",
+        "job_id": "8e66600d-0246-4016-930b-6eea6757061c",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1545,7 +1547,7 @@
         ]
       },
       {
-        "job_id": "41af360a-0735-4e08-9bcd-0a3449f40630",
+        "job_id": "3fb1c66c-3291-434b-9f8f-afbbe5a21e6a",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1553,7 +1555,7 @@
         ]
       },
       {
-        "job_id": "7d1d7f58-e910-423c-86e1-b0cb60fb83d3",
+        "job_id": "229da3f7-265e-41ab-81cf-ca7b54e4b1bf",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1561,7 +1563,7 @@
         ]
       },
       {
-        "job_id": "3f0f94b1-7d11-4ef5-a1cf-8d66ee3dcd2c",
+        "job_id": "f85073c8-1716-4e82-b5c2-3d6698de4fc8",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1569,7 +1571,7 @@
         ]
       },
       {
-        "job_id": "c762c77c-257d-4ca3-a3a2-18d5becef056",
+        "job_id": "20d8203a-3007-4f31-9659-80aeadd663f5",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1577,7 +1579,7 @@
         ]
       },
       {
-        "job_id": "97ac3346-7a66-492d-8a3f-6a03f89642d0",
+        "job_id": "ad3e1055-7634-42a5-9d77-8b9e2ce7ba06",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1585,7 +1587,7 @@
         ]
       },
       {
-        "job_id": "234f3828-f071-4e58-b944-8e6bfaf289de",
+        "job_id": "2cb34cf6-4a4c-415f-b959-705954642d09",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1593,7 +1595,7 @@
         ]
       },
       {
-        "job_id": "b045b1e6-2c7b-410c-b449-b969af38dad7",
+        "job_id": "f57df33f-8664-4e10-9f76-85bc0b1ae71f",
         "status": "SUCCEEDED",
         "outcomes": [
           "invalid_state",
@@ -1603,94 +1605,94 @@
     ],
     "deadline_in_queue": [
       {
-        "job_id": "19db9df9-79d4-4240-9556-1df56b757770",
+        "job_id": "f64b9062-129c-497a-bc0d-32d675093c41",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:21.217035+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:30.000659+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.244857
+        "timeout_lateness_s": 0.129005
       },
       {
-        "job_id": "f8927f0c-207a-47b8-8db7-9969926dc467",
+        "job_id": "c389d01a-c853-4115-a1db-4cece1e60f72",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:23.807940+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:32.488904+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.039497
+        "timeout_lateness_s": 0.169099
       },
       {
-        "job_id": "0425e95a-0401-45e0-b74f-73933e393bf2",
+        "job_id": "d101b4dd-a18e-4ac2-9a4a-d093ea8640e9",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:26.150649+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:35.019834+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.137736
+        "timeout_lateness_s": 0.043161
       },
       {
-        "job_id": "68b2abdf-a4dc-4ac9-a3b4-71fd1870ff8b",
+        "job_id": "b3ab5a7a-19e0-4c97-b1c0-c8e0d80da7a8",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:28.696654+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:37.424627+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.267586
+        "timeout_lateness_s": 0.0593
       },
       {
-        "job_id": "647c6723-b207-429f-a84d-b84eb344e40d",
+        "job_id": "a33c58f1-cf0d-4994-8f7a-5065e510a14f",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:31.329388+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:39.824874+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.072992
+        "timeout_lateness_s": 0.09367
       },
       {
-        "job_id": "3f5aa90b-51c4-408e-bfaf-270f37e66e66",
+        "job_id": "68a0b41c-d74a-409e-b4c8-8a44a125fe64",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:33.791178+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:42.274253+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.055006
+        "timeout_lateness_s": 0.060475
       },
       {
-        "job_id": "68597e28-232c-442a-915b-2c44448c43b2",
+        "job_id": "e8c66889-98c5-4193-84d1-9302a934ae2d",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:36.203460+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:44.648621+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.08173
+        "timeout_lateness_s": 0.114213
       },
       {
-        "job_id": "e56e5bf5-9552-421b-8c97-7e9484c8348e",
+        "job_id": "f65848f7-b1b9-49a4-96f8-d448b5b5bc80",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:38.613800+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:47.135827+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.040881
+        "timeout_lateness_s": 0.204734
       },
       {
-        "job_id": "a3d7071f-df40-4282-a5fe-090a2487b4f4",
+        "job_id": "4ef45b74-7e6b-4a88-a95f-6c33ea597fb1",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:41.022663+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:49.522036+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.082521
+        "timeout_lateness_s": 0.245782
       },
       {
-        "job_id": "16b88ac0-3ae6-472b-a520-c548d1984c10",
+        "job_id": "34e08986-8bba-4f91-8dfa-feca774d653b",
         "status": "TIMED_OUT",
-        "reason": "deadline 2026-12-05T18:47:43.505030+00:00 passed in queue",
+        "reason": "deadline 2026-12-20T17:54:52.113785+00:00 passed in queue",
         "steps_started": 0,
-        "timeout_lateness_s": 0.042396
+        "timeout_lateness_s": 0.069073
       }
     ],
     "restart_while_waiting": [
       {
         "case": "approve_after_restart",
-        "job_id": "14d9ac62-cf04-48dc-b17c-f5a001f99fbf",
+        "job_id": "9e62ea73-545f-46ff-ac8f-bd633f19a2c2",
         "status": "SUCCEEDED",
         "state_preserved": true,
         "publications": 1
       },
       {
         "case": "deadline_while_down",
-        "job_id": "cee6257f-cbc7-45b2-b6e9-e839cfeaf37f",
+        "job_id": "d2e1c97d-27b2-470a-b113-60e4a88c6895",
         "status": "TIMED_OUT",
         "status_while_down": "WAITING_EVENT",
-        "timeout_after_ready_s": 0.462921
+        "timeout_after_ready_s": 0.201616
       },
       {
         "case": "approval_received_before_deadline_processed_after",
-        "job_id": "8bfc3fbf-269a-4189-b306-96cfedeed46b",
+        "job_id": "c729f5f7-38ea-4bfd-a483-9ba9683d2d2c",
         "status": "SUCCEEDED",
         "event_outcome": "applied",
         "received_before_deadline": true,
@@ -1699,21 +1701,21 @@
       },
       {
         "case": "approve_after_restart",
-        "job_id": "a2e7ffbb-0db6-4a89-a793-e003123f6283",
+        "job_id": "b2998a67-65e3-4106-824b-bfac74c60cb3",
         "status": "SUCCEEDED",
         "state_preserved": true,
         "publications": 1
       },
       {
         "case": "deadline_while_down",
-        "job_id": "55f89560-1ae0-4173-9529-e401d5737a0f",
+        "job_id": "17231627-a160-4cc1-8895-9cc14179ac58",
         "status": "TIMED_OUT",
         "status_while_down": "WAITING_EVENT",
-        "timeout_after_ready_s": 0.385863
+        "timeout_after_ready_s": 0.353574
       },
       {
         "case": "approval_received_before_deadline_processed_after",
-        "job_id": "13f6383f-d0b8-4614-93e4-03f3ba03ce78",
+        "job_id": "7d37fed9-6e9d-4080-b77c-dc7e0fc39e32",
         "status": "SUCCEEDED",
         "event_outcome": "applied",
         "received_before_deadline": true,
@@ -1722,21 +1724,21 @@
       },
       {
         "case": "approve_after_restart",
-        "job_id": "b753068f-215d-4d71-af95-92f92d595dc2",
+        "job_id": "e44c8484-3811-4734-a875-7547dde85092",
         "status": "SUCCEEDED",
         "state_preserved": true,
         "publications": 1
       },
       {
         "case": "deadline_while_down",
-        "job_id": "02f379e4-ec4c-40aa-bd02-9577ca8cb4df",
+        "job_id": "c1e90c81-df71-46d3-b264-b622b304e74e",
         "status": "TIMED_OUT",
         "status_while_down": "WAITING_EVENT",
-        "timeout_after_ready_s": 0.284189
+        "timeout_after_ready_s": 0.382164
       },
       {
         "case": "approval_received_before_deadline_processed_after",
-        "job_id": "eb4a6b7f-a8e1-4f7f-acb4-75b874ba33f7",
+        "job_id": "efc3e985-8de4-4376-b67d-b826e71de8f8",
         "status": "SUCCEEDED",
         "event_outcome": "applied",
         "received_before_deadline": true,
@@ -1748,33 +1750,33 @@
   "metrics": {
     "event_to_transition_s": {
       "n": 184,
-      "p50": 0.024815999999999998,
-      "p95": 0.036589649999999994,
-      "max": 0.435302,
+      "p50": 0.0244215,
+      "p95": 0.0363845,
+      "max": 0.256543,
       "by_type": {
-        "approval.granted": {
-          "n": 56,
-          "p50": 0.022815500000000002,
-          "p95": 0.10112925
-        },
         "approval.rejected": {
           "n": 30,
-          "p50": 0.023224500000000002,
-          "p95": 0.032276099999999995
+          "p50": 0.0247055,
+          "p95": 0.029303649999999997
+        },
+        "approval.granted": {
+          "n": 55,
+          "p50": 0.025313,
+          "p95": 0.0874906999999996
         },
         "job.cancel": {
-          "n": 98,
-          "p50": 0.0263155,
-          "p95": 0.03502224999999999
+          "n": 99,
+          "p50": 0.024052,
+          "p95": 0.0340707
         }
       }
     },
     "duplicate_receipts": 50,
     "events_not_applied_by_outcome": {
       "stale_approval": 10,
-      "ignored_terminal": 47,
+      "ignored_terminal": 48,
       "invalid_state": 10,
-      "too_late_commit_point": 2
+      "too_late_commit_point": 1
     },
     "transitions_from_terminal": 0,
     "invalid_transition_pairs": 0,

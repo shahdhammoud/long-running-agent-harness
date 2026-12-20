@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -16,8 +17,8 @@ import numpy as np  # noqa: E402
 
 from harness.config import ROOT  # noqa: E402
 
-RES = ROOT / "results"
-OUT = ROOT / "report"
+RES = ROOT / os.environ.get("RESULTS_DIR", "results")
+OUT = ROOT / os.environ.get("REPORT_DIR", "report")
 FIG = OUT / "fig"
 FIG.mkdir(parents=True, exist_ok=True)
 md: list[str] = []
@@ -324,7 +325,8 @@ def part3():
         ax.set_xticks(x, list("ABCD"))
         ax.set_title(f"p95 waiting time, {cls} jobs")
         ax.set_ylabel("seconds")
-        ax.legend()
+        ax.margins(y=0.25)
+        ax.legend(ncol=3, loc="upper right")
     fig.tight_layout()
     fig.savefig(FIG / "wait_p95_by_user.png", dpi=120)
     plt.close(fig)

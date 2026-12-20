@@ -4,73 +4,73 @@
 
 | run | status | wall s | LLM calls | tool calls | publish calls | repeated LLM | uncertain calls | tokens in | tokens out | extra tokens (est.) | publications | ready→resume s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| real_clean | SUCCEEDED | 14.9 | 12 | 6 | 1 | 0 | 0 | 3790 | 1403 | 0 | 1 | – |
-| real_kill_during_llm_call | SUCCEEDED | 17.6 | 12 | 6 | 1 | 1 | 1 | 3080 | 1334 | 1394 | 1 | 0.417 |
+| real_clean | SUCCEEDED | 26.2 | 12 | 6 | 1 | 0 | 0 | 3811 | 1387 | 0 | 1 | – |
+| real_kill_during_llm_call | SUCCEEDED | 29.8 | 12 | 6 | 1 | 1 | 1 | 3159 | 1463 | 1524 | 1 | 0.548 |
 
 ## Part 1 — recovery (simulated LLM/tools, 5 repetitions per scenario)
 
 | scenario | final status | completion p50 s | completion p95 s | ready→resume p50 s | kill→loss detected p50 s | repeated LLM calls | repeated tool calls | repeated publish calls | uncertain calls | persisted steps re-executed | publications | duplicate publications | extra tokens (sim, est.) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | SUCCEEDED×5 | 5.79 | 5.87 | – | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| kill_between_steps | SUCCEEDED×5 | 7.81 | 8.50 | 0.335 | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| kill_during_llm_same | SUCCEEDED×5 | 8.92 | 9.12 | 0.392 | 1.64 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
-| kill_during_llm_other | SUCCEEDED×5 | 10.99 | 11.29 | 3.403 | 4.08 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
-| kill_during_tool_call | SUCCEEDED×5 | 16.76 | 17.03 | 0.417 | 1.67 | 0 | 5 | 0 | 5 | 0 | 5 | 0 | 0 |
-| lost_ack_timeout | SUCCEEDED×5 | 9.10 | 9.47 | – | – | 0 | 0 | 5 | 0 | 0 | 5 | 0 | 0 |
-| lost_ack_crash | SUCCEEDED×5 | 7.30 | 7.88 | – | – | 0 | 0 | 5 | 5 | 0 | 5 | 0 | 0 |
-| lost_ack_no_idem | SUCCEEDED×5 | 9.29 | 9.51 | – | – | 0 | 0 | 5 | 0 | 0 | 10 | 5 | 0 |
-| transient_recover | SUCCEEDED×5 | 7.31 | 7.51 | – | – | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
-| transient_exhaust | FAILED×5 | 4.97 | 5.22 | – | – | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| baseline | SUCCEEDED×5 | 5.73 | 5.83 | – | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| kill_between_steps | SUCCEEDED×5 | 7.91 | 8.01 | 0.361 | – | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| kill_during_llm_same | SUCCEEDED×5 | 8.56 | 9.41 | 0.386 | 1.51 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
+| kill_during_llm_other | SUCCEEDED×5 | 10.98 | 11.26 | 3.639 | 4.07 | 5 | 0 | 0 | 5 | 0 | 5 | 0 | 3115 |
+| kill_during_tool_call | SUCCEEDED×5 | 16.57 | 16.80 | 0.403 | 1.46 | 0 | 5 | 0 | 5 | 0 | 5 | 0 | 0 |
+| lost_ack_timeout | SUCCEEDED×5 | 9.11 | 9.39 | – | – | 0 | 0 | 5 | 0 | 0 | 5 | 0 | 0 |
+| lost_ack_crash | SUCCEEDED×5 | 6.85 | 7.10 | – | – | 0 | 0 | 5 | 5 | 0 | 5 | 0 | 0 |
+| lost_ack_no_idem | SUCCEEDED×5 | 9.21 | 9.29 | – | – | 0 | 0 | 5 | 0 | 0 | 10 | 5 | 0 |
+| transient_recover | SUCCEEDED×5 | 7.39 | 7.63 | – | – | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 |
+| transient_exhaust | FAILED×5 | 4.65 | 4.92 | – | – | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-*transient_exhaust* terminal reason: `step draft exhausted 3/3 attempts; last error: TransientError: injected transient error (attempt 3)`; observed retry gaps (s): [[0.62, 1.05], [0.63, 1.05], [0.63, 1.26], [0.62, 1.26], [0.63, 0.84]]
+*transient_exhaust* terminal reason: `step draft exhausted 3/3 attempts; last error: TransientError: injected transient error (attempt 3)`; observed retry gaps (s): [[0.41, 1.11], [0.63, 0.86], [0.46, 0.98], [0.44, 1.0], [0.63, 1.1]]
 
-Completion-time overhead vs. baseline (p50): kill_between_steps +2.02 s, kill_during_llm_same +3.13 s, kill_during_llm_other +5.20 s, kill_during_tool_call +10.97 s, lost_ack_timeout +3.30 s, lost_ack_crash +1.51 s, lost_ack_no_idem +3.50 s, transient_recover +1.52 s, transient_exhaust +-0.82 s
+Completion-time overhead vs. baseline (p50): kill_between_steps +2.17 s, kill_during_llm_same +2.82 s, kill_during_llm_other +5.25 s, kill_during_tool_call +10.83 s, lost_ack_timeout +3.38 s, lost_ack_crash +1.11 s, lost_ack_no_idem +3.47 s, transient_recover +1.66 s, transient_exhaust +-1.09 s
 
 ## Part 2 — event-driven lifecycle (simulated; 10 reps, 30 race trials)
 
 | scenario | outcome | details |
 |---|---|---|
 | 1 approval on time | SUCCEEDED×10 | publications=10 |
-| 2 approval never arrives | TIMED_OUT×10 | timeout lateness after deadline p50=0.105 s, max=0.312 s |
+| 2 approval never arrives | TIMED_OUT×10 | timeout lateness after deadline p50=0.109 s, max=0.343 s |
 | 3 duplicate delivery | SUCCEEDED×10 | receipts=70, rejected duplicates=50, approval transitions/job=[1], publications/job=[1] |
 | 4 approval after cancel/timeout | after_cancel×10, after_timeout×10 → CANCELLED×10, TIMED_OUT×10 | late event outcomes: applied, ignored_terminal; publications=0 |
-| 5a approve ∥ cancel ∥ publish completion | approve<cancel<publish_claim×11, approve<publish_claim<cancel×2, cancel<approve×17 → CANCELLED×28, SUCCEEDED×2 | rule violations=0/30 |
-| 5b cancel ∥ step completion | cancel<commit×17, commit<cancel×13 → CANCELLED×30 | rule violations=0/30 |
-| 6 restart while waiting | approval_received_before_deadline_processed_after×3, approve_after_restart×3, deadline_while_down×3 → SUCCEEDED×6, TIMED_OUT×3 | state preserved: True; timeout after restart p50=0.386 s |
+| 5a approve ∥ cancel ∥ publish completion | approve<cancel<publish_claim×11, approve<publish_claim<cancel×1, cancel<approve×18 → CANCELLED×29, SUCCEEDED×1 | rule violations=0/30 |
+| 5b cancel ∥ step completion | cancel<commit×16, commit<cancel×14 → CANCELLED×30 | rule violations=0/30 |
+| 6 restart while waiting | approval_received_before_deadline_processed_after×3, approve_after_restart×3, deadline_while_down×3 → SUCCEEDED×6, TIMED_OUT×3 | state preserved: True; timeout after restart p50=0.354 s |
 | 7 rejection → re-draft → approve / rejected twice | reject_then_approve×10, rejected_twice×10 → FAILED×10, SUCCEEDED×10 | new approval_id after re-draft: True; outcomes: applied, stale_approval; draft_version on 2nd request=[2]; publications=10 |
 | 8 approval while RUNNING (no request yet) | SUCCEEDED×10 | outcomes: applied, invalid_state |
-| 9 deadline expires while QUEUED | TIMED_OUT×10 | steps started=0; lateness p50=0.077 s; reason: `217035+00:00 passed in queue` |
+| 9 deadline expires while QUEUED | TIMED_OUT×10 | steps started=0; lateness p50=0.104 s; reason: `000659+00:00 passed in queue` |
 
 **Cancellation** (from QUEUED / RUNNING / WAITING_EVENT): QUEUED×10, RUNNING×10, WAITING_EVENT×10 → CANCELLED×30
 
 | metric (cancel while RUNNING, n=10) | p50 | p95 | max |
 |---|---|---|---|
-| cancel event → CANCELLED state (s) | 0.022 | 0.115 | 0.188 |
-| cancel event → in-flight step actually stopped (s) | 0.045 | 0.141 | 0.213 |
+| cancel event → CANCELLED state (s) | 0.023 | 0.029 | 0.032 |
+| cancel event → in-flight step actually stopped (s) | 0.046 | 0.058 | 0.063 |
 
 Steps started after a cancel: 0; in-flight call outcomes: ['aborted']
 
 | event → state transition latency | n | p50 ms | p95 ms | max ms |
 |---|---|---|---|---|
-| all applied events | 184 | 24.8 | 36.6 | 435.3 |
-| approval.granted | 56 | 22.8 | 101.1 |  |
-| approval.rejected | 30 | 23.2 | 32.3 |  |
-| job.cancel | 98 | 26.3 | 35.0 |  |
+| all applied events | 184 | 24.4 | 36.4 | 256.5 |
+| approval.granted | 55 | 25.3 | 87.5 |  |
+| approval.rejected | 30 | 24.7 | 29.3 |  |
+| job.cancel | 99 | 24.1 | 34.1 |  |
 
 | counter | value |
 |---|---|
 | duplicate deliveries rejected by event_id | 50 |
-| events not applied: ignored_terminal | 47 |
+| events not applied: ignored_terminal | 48 |
 | events not applied: invalid_state | 10 |
 | events not applied: stale_approval | 10 |
-| events not applied: too_late_commit_point | 2 |
+| events not applied: too_late_commit_point | 1 |
 | transitions out of a terminal state | 0 |
 | transitions not in the allowed set | 0 |
 | jobs with >1 terminal transition | 0 |
 | guard-trigger rejections (logs) | 0 |
 | duplicate publications | 0 |
 
-## Part 3 — backpressure and fair scheduling (simulated; fifo: seeds [101, 102, 103], fair: seeds [101, 102, 103], fair_wc: seeds [101, 102, 103])
+## Part 3 — backpressure and fair scheduling (simulated; fifo: seeds [101, 102, 103, 104, 105, 106], fair: seeds [101, 102, 103, 104, 105, 106], fair_wc: seeds [101, 102, 103, 104, 105, 106])
 
 Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUED_PER_TENANT=40, WORKER_SLOTS=4, LEASE_TTL_S=5, POLL_INTERVAL_S=0.2. Phases: steady 90s {'A': 0.3, 'B': 0.12, 'C': 0.12, 'D': 0.12}; burst 40s {'A': 2.4, 'B': 0.25, 'C': 0.25, 'D': 0.25}; recovery 60s {'A': 0.1, 'B': 0.12, 'C': 0.12, 'D': 0.12}
 
@@ -78,85 +78,94 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 
 | policy | user | class | n | wait p50 s | wait p95 s | wait max s | first-start wait p95 s | e2e p50 s | e2e p95 s |
 |---|---|---|---|---|---|---|---|---|---|
-| fifo | A | short | 195 | 18.74 | 49.55 | 54.41 | 49.23 | 19.69 | 50.47 |
-| fifo | A | long | 98 | 17.93 | 46.27 | 55.35 | 46.11 | 26.25 | 54.86 |
-| fifo | B | short | 74 | 19.80 | 46.43 | 54.91 | 46.29 | 20.78 | 47.37 |
-| fifo | B | long | 25 | 24.11 | 45.20 | 53.17 | 45.06 | 33.28 | 53.92 |
-| fifo | C | short | 59 | 12.57 | 49.02 | 53.14 | 48.85 | 13.52 | 50.00 |
-| fifo | C | long | 25 | 10.06 | 45.62 | 47.37 | 44.98 | 19.08 | 54.42 |
-| fifo | D | short | 51 | 18.48 | 51.53 | 52.52 | 51.27 | 19.43 | 52.69 |
-| fifo | D | long | 26 | 21.07 | 50.74 | 50.82 | 50.48 | 28.43 | 58.52 |
-| fair | A | short | 109 | 14.49 | 49.51 | 58.66 | 49.35 | 15.52 | 50.53 |
-| fair | A | long | 79 | 30.76 | 75.24 | 84.59 | 75.02 | 38.85 | 83.74 |
-| fair | B | short | 75 | 0.27 | 11.13 | 15.19 | 7.99 | 1.27 | 12.12 |
-| fair | B | long | 26 | 0.55 | 6.52 | 10.01 | 4.85 | 9.20 | 15.62 |
-| fair | C | short | 59 | 0.19 | 13.12 | 18.08 | 11.79 | 1.22 | 13.98 |
-| fair | C | long | 25 | 0.21 | 14.11 | 15.00 | 6.41 | 8.94 | 21.65 |
-| fair | D | short | 54 | 0.38 | 15.70 | 18.65 | 14.91 | 1.47 | 16.68 |
-| fair | D | long | 27 | 1.07 | 15.75 | 20.75 | 10.51 | 9.67 | 24.40 |
-| fair_wc | A | short | 147 | 25.68 | 52.73 | 57.82 | 52.56 | 26.61 | 53.68 |
-| fair_wc | A | long | 84 | 26.99 | 68.81 | 73.81 | 67.95 | 35.02 | 77.10 |
-| fair_wc | B | short | 75 | 0.30 | 9.54 | 13.24 | 6.35 | 1.38 | 10.48 |
-| fair_wc | B | long | 26 | 0.79 | 7.88 | 9.13 | 3.77 | 9.63 | 15.97 |
-| fair_wc | C | short | 59 | 0.21 | 11.12 | 15.11 | 10.40 | 1.23 | 12.12 |
-| fair_wc | C | long | 25 | 0.78 | 9.59 | 13.55 | 4.75 | 9.34 | 18.00 |
-| fair_wc | D | short | 54 | 0.39 | 19.17 | 20.67 | 16.91 | 1.46 | 20.19 |
-| fair_wc | D | long | 27 | 1.27 | 14.82 | 20.50 | 12.11 | 9.81 | 23.74 |
+| fifo | A | short | 408 | 17.34 | 45.32 | 51.13 | 45.07 | 18.47 | 46.29 |
+| fifo | A | long | 191 | 16.94 | 45.06 | 51.40 | 44.85 | 25.54 | 53.33 |
+| fifo | B | short | 150 | 17.24 | 45.20 | 52.34 | 45.05 | 18.18 | 46.11 |
+| fifo | B | long | 45 | 6.53 | 41.99 | 49.51 | 41.81 | 15.70 | 50.42 |
+| fifo | C | short | 128 | 11.34 | 45.40 | 49.07 | 45.23 | 12.29 | 46.37 |
+| fifo | C | long | 44 | 6.35 | 41.86 | 45.47 | 41.73 | 15.38 | 50.59 |
+| fifo | D | short | 112 | 17.41 | 45.98 | 51.72 | 45.76 | 18.60 | 46.98 |
+| fifo | D | long | 48 | 16.26 | 44.27 | 46.73 | 44.14 | 25.15 | 52.92 |
+| fair | A | short | 257 | 16.70 | 55.32 | 58.82 | 55.19 | 17.54 | 56.18 |
+| fair | A | long | 157 | 32.76 | 74.92 | 85.64 | 74.76 | 41.39 | 82.39 |
+| fair | B | short | 153 | 0.20 | 8.39 | 15.35 | 6.90 | 1.16 | 9.39 |
+| fair | B | long | 48 | 0.93 | 6.29 | 11.33 | 5.05 | 9.42 | 14.26 |
+| fair | C | short | 128 | 0.19 | 8.12 | 17.27 | 7.10 | 1.17 | 9.04 |
+| fair | C | long | 44 | 0.36 | 10.17 | 16.78 | 4.29 | 9.13 | 18.14 |
+| fair | D | short | 116 | 0.27 | 10.51 | 30.70 | 9.89 | 1.25 | 11.44 |
+| fair | D | long | 49 | 0.40 | 14.75 | 22.73 | 13.25 | 9.16 | 23.60 |
+| fair_wc | A | short | 325 | 24.01 | 53.01 | 56.34 | 52.01 | 24.89 | 53.91 |
+| fair_wc | A | long | 171 | 27.82 | 68.63 | 75.81 | 68.37 | 36.41 | 76.56 |
+| fair_wc | B | short | 153 | 0.27 | 5.64 | 15.64 | 4.43 | 1.24 | 6.76 |
+| fair_wc | B | long | 48 | 0.43 | 6.65 | 10.75 | 3.04 | 9.26 | 15.52 |
+| fair_wc | C | short | 128 | 0.27 | 9.44 | 17.76 | 9.31 | 1.26 | 10.38 |
+| fair_wc | C | long | 44 | 0.49 | 11.63 | 19.47 | 4.85 | 9.31 | 19.73 |
+| fair_wc | D | short | 116 | 0.32 | 8.99 | 28.12 | 7.63 | 1.28 | 10.17 |
+| fair_wc | D | long | 49 | 0.87 | 17.58 | 22.71 | 12.25 | 9.66 | 26.62 |
 
 ### Survivorship check: wait p95 with timed-out jobs counted at their deadline
 
 | policy | user | class | n completed | p95 completed only s | n incl. timed out | p95 censored at deadline s |
 |---|---|---|---|---|---|---|
-| fair | A | short | 109 | 49.5 | 158 | 60.0 |
-| fair_wc | A | short | 147 | 52.7 | 166 | 60.0 |
+| fair | A | short | 257 | 55.3 | 343 | 60.0 |
+| fair_wc | A | short | 325 | 53.0 | 353 | 60.0 |
 
 ### Per run
 
 | policy | seed | submitted | accepted | rejected (tenant queue) | rejected (global queue) | succeeded | timed out | failed | throughput jobs/s | makespan s | max queue | max active steps | oldest unstarted job age s | max wait s |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| fifo | 101 | 224 | 201 | 23 | 0 | 201 | 0 | 0 | 0.969 | 207 | 54.0 | 4.0 | 48.5 | 48.7 |
-| fifo | 102 | 191 | 173 | 18 | 0 | 173 | 0 | 0 | 0.870 | 199 | 53.0 | 4.0 | 45.9 | 46.2 |
-| fifo | 103 | 217 | 179 | 15 | 23 | 179 | 0 | 0 | 0.816 | 219 | 58.0 | 4.0 | 55.2 | 55.4 |
-| fair | 101 | 224 | 177 | 47 | 0 | 161 | 16 | 0 | 0.783 | 206 | 44.0 | 4.0 | 66.1 | 71.2 |
-| fair | 102 | 191 | 156 | 35 | 0 | 142 | 14 | 0 | 0.696 | 204 | 46.0 | 4.0 | 74.1 | 74.5 |
-| fair | 103 | 217 | 170 | 47 | 0 | 151 | 19 | 0 | 0.702 | 215 | 51.0 | 4.0 | 84.4 | 84.6 |
-| fair_wc | 101 | 224 | 187 | 37 | 0 | 187 | 0 | 0 | 0.945 | 198 | 41.0 | 4.0 | 52.5 | 52.7 |
-| fair_wc | 102 | 191 | 160 | 31 | 0 | 158 | 2 | 0 | 0.826 | 191 | 50.0 | 4.0 | 59.3 | 58.8 |
-| fair_wc | 103 | 217 | 169 | 48 | 0 | 152 | 17 | 0 | 0.741 | 205 | 51.0 | 4.0 | 72.0 | 73.8 |
+| fifo | 101 | 224 | 201 | 23 | 0 | 201 | 0 | 0 | 0.967 | 208 | 54.0 | 4.0 | 49.1 | 49.5 |
+| fifo | 102 | 191 | 174 | 17 | 0 | 174 | 0 | 0 | 0.880 | 198 | 52.0 | 4.0 | 44.9 | 45.4 |
+| fifo | 103 | 217 | 179 | 15 | 23 | 179 | 0 | 0 | 0.840 | 213 | 57.0 | 4.0 | 50.8 | 51.4 |
+| fifo | 104 | 215 | 184 | 14 | 17 | 184 | 0 | 0 | 0.952 | 193 | 57.0 | 4.0 | 51.7 | 52.3 |
+| fifo | 105 | 184 | 175 | 9 | 0 | 175 | 0 | 0 | 0.883 | 198 | 56.0 | 4.0 | 45.1 | 45.5 |
+| fifo | 106 | 236 | 213 | 20 | 3 | 213 | 0 | 0 | 1.036 | 206 | 57.0 | 4.0 | 42.8 | 43.0 |
+| fair | 101 | 224 | 179 | 45 | 0 | 168 | 11 | 0 | 0.849 | 198 | 41.0 | 4.0 | 61.0 | 62.3 |
+| fair | 102 | 191 | 156 | 35 | 0 | 142 | 14 | 0 | 0.690 | 206 | 45.0 | 4.0 | 74.5 | 74.8 |
+| fair | 103 | 217 | 170 | 47 | 0 | 152 | 18 | 0 | 0.699 | 218 | 51.0 | 4.0 | 85.0 | 85.6 |
+| fair | 104 | 215 | 175 | 40 | 0 | 157 | 18 | 0 | 0.768 | 204 | 43.0 | 4.0 | 77.1 | 77.4 |
+| fair | 105 | 184 | 164 | 20 | 0 | 143 | 21 | 0 | 0.671 | 213 | 41.0 | 4.0 | 72.5 | 72.9 |
+| fair | 106 | 236 | 194 | 42 | 0 | 190 | 4 | 0 | 0.931 | 204 | 44.0 | 4.0 | 62.9 | 63.1 |
+| fair_wc | 101 | 224 | 186 | 38 | 0 | 186 | 0 | 0 | 0.940 | 198 | 42.0 | 4.0 | 53.2 | 53.4 |
+| fair_wc | 102 | 191 | 161 | 30 | 0 | 152 | 9 | 0 | 0.791 | 192 | 48.0 | 4.0 | 60.2 | 59.8 |
+| fair_wc | 103 | 217 | 172 | 45 | 0 | 154 | 18 | 0 | 0.730 | 211 | 51.0 | 4.0 | 73.2 | 75.8 |
+| fair_wc | 104 | 215 | 175 | 40 | 0 | 174 | 1 | 0 | 0.920 | 189 | 43.0 | 4.0 | 58.8 | 59.2 |
+| fair_wc | 105 | 184 | 170 | 14 | 0 | 170 | 0 | 0 | 0.868 | 196 | 43.0 | 4.0 | 57.1 | 57.3 |
+| fair_wc | 106 | 236 | 198 | 38 | 0 | 198 | 0 | 0 | 0.992 | 200 | 43.0 | 4.0 | 43.0 | 44.5 |
 
 ### Cost of the overload policy per user (all runs)
 
 | policy | user | submitted | rejected (429) | rejected % | timed out | succeeded |
 |---|---|---|---|---|---|---|
-| fifo | A | 366 | 73 | 19.9 | 0 | 293 |
-| fifo | B | 101 | 2 | 2.0 | 0 | 99 |
-| fifo | C | 84 | 0 | 0.0 | 0 | 84 |
-| fifo | D | 81 | 4 | 4.9 | 0 | 77 |
-| fair | A | 366 | 129 | 35.2 | 49 | 188 |
-| fair | B | 101 | 0 | 0.0 | 0 | 101 |
-| fair | C | 84 | 0 | 0.0 | 0 | 84 |
-| fair | D | 81 | 0 | 0.0 | 0 | 81 |
-| fair_wc | A | 366 | 116 | 31.7 | 19 | 231 |
-| fair_wc | B | 101 | 0 | 0.0 | 0 | 101 |
-| fair_wc | C | 84 | 0 | 0.0 | 0 | 84 |
-| fair_wc | D | 81 | 0 | 0.0 | 0 | 81 |
+| fifo | A | 729 | 130 | 17.8 | 0 | 599 |
+| fifo | B | 201 | 6 | 3.0 | 0 | 195 |
+| fifo | C | 172 | 0 | 0.0 | 0 | 172 |
+| fifo | D | 165 | 5 | 3.0 | 0 | 160 |
+| fair | A | 729 | 229 | 31.4 | 86 | 414 |
+| fair | B | 201 | 0 | 0.0 | 0 | 201 |
+| fair | C | 172 | 0 | 0.0 | 0 | 172 |
+| fair | D | 165 | 0 | 0.0 | 0 | 165 |
+| fair_wc | A | 729 | 205 | 28.1 | 28 | 496 |
+| fair_wc | B | 201 | 0 | 0.0 | 0 | 201 |
+| fair_wc | C | 172 | 0 | 0.0 | 0 | 172 |
+| fair_wc | D | 165 | 0 | 0.0 | 0 | 165 |
 
 ### Share of processed work (step-seconds) by user
 
 | policy | user | share overall % | share during contention (burst start → queue empty) % |
 |---|---|---|---|
-| fifo | A | 55.3 | 60.8 |
-| fifo | B | 15.8 | 13.9 |
-| fifo | C | 14.5 | 11.5 |
-| fifo | D | 14.4 | 13.9 |
-| fair | A | 48.2 | 48.7 |
-| fair | B | 18.2 | 17.8 |
-| fair | C | 16.6 | 14.5 |
-| fair | D | 17.0 | 19.0 |
-| fair_wc | A | 49.8 | 51.8 |
-| fair_wc | B | 17.5 | 17.0 |
-| fair_wc | C | 15.8 | 12.8 |
-| fair_wc | D | 16.9 | 18.3 |
+| fifo | A | 56.3 | 64.4 |
+| fifo | B | 14.9 | 11.3 |
+| fifo | C | 14.1 | 11.5 |
+| fifo | D | 14.6 | 12.9 |
+| fair | A | 50.2 | 54.0 |
+| fair | B | 17.3 | 15.4 |
+| fair | C | 15.8 | 14.0 |
+| fair | D | 16.8 | 16.6 |
+| fair_wc | A | 52.8 | 57.9 |
+| fair_wc | B | 16.6 | 13.6 |
+| fair_wc | C | 14.8 | 12.8 |
+| fair_wc | D | 15.8 | 15.6 |
 
 ![queue](fig/queue_over_time.png)
 
@@ -168,10 +177,10 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 
 | weights | window s | share W3 % | share W2 % | share W1 % | configured % |
 |---|---|---|---|---|---|
-| {'W3': 3, 'W2': 2, 'W1': 1} | 31.6 | 49.8 | 33.8 | 16.4 | 50.0 / 33.3 / 16.7 |
-| {'W3': 1, 'W2': 1, 'W1': 1} | 34.3 | 33.4 | 33.3 | 33.3 | 33.3 / 33.3 / 33.3 |
+| {'W3': 3, 'W2': 2, 'W1': 1} | 24.2 | 50.2 | 33.1 | 16.6 | 50.0 / 33.3 / 16.7 |
+| {'W3': 1, 'W2': 1, 'W1': 1} | 36.1 | 33.5 | 33.4 | 33.1 | 33.3 / 33.3 / 33.3 |
 
 | aging s/priority | low job completed after s | high jobs done before it | high jobs submitted | stream ended after s |
 |---|---|---|---|---|
-| 2.0 | 43.4 | 34 | 75 | 40.4 |
-| 1000000000.0 | 92.5 | 75 | 75 | 40.5 |
+| 2.0 | 43.6 | 34 | 75 | 40.3 |
+| 1000000000.0 | 91.1 | 75 | 75 | 40.3 |

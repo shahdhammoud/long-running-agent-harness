@@ -16,3 +16,10 @@ dependencies = [
   "matplotlib==3.10.3",
   "pytest==8.4.1",
 ]
+
+[tool.pytest.ini_options]
+markers = [
+  "recovery: graded area 'Recovery and idempotency'",
+  "lifecycle: graded area 'Event-driven lifecycle'",
+  "scheduling: graded area 'Backpressure and scheduling'",
+]

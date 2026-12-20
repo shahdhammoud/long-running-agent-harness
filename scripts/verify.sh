@@ -1,10 +1,37 @@
 #!/usr/bin/env bash
-# One command from a fresh clone: database, dependencies, all automated tests. No API key or VPN needed.
-#     bash scripts/verify.sh
+# From a fresh clone: start the database, install dependencies, then run the tests and check the saved
+# measurements, grouped like the grading table. No API key or VPN needed.
+#
+#   bash scripts/verify.sh                     everything (about 3 min after installation)
+#   bash scripts/verify.sh recovery            one area: recovery | lifecycle | scheduling | reproducibility
+#   bash scripts/verify.sh recovery --live     also repeat that area's experiment now, into runs/live/
+#                                              (recovery 2 min, lifecycle 5 min, scheduling 12 min)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+AREA=${1:-all}; LIVE=${2:-}
+case "$AREA" in all|recovery|lifecycle|scheduling|reproducibility) ;; *) sed -n '2,9p' "$0"; exit 2 ;; esac
+PY=.venv/bin/python; export PYTHONPATH=.
+
 docker compose up -d
-[ -x .venv/bin/python ] || python3.12 -m venv .venv
-.venv/bin/python -c "import asyncpg, fastapi, matplotlib, pytest, uvicorn" 2>/dev/null || .venv/bin/pip install -q -r requirements.txt
+[ -x $PY ] || python3.12 -m venv .venv
+$PY -c "import asyncpg, dotenv, fastapi, httpx, matplotlib, pytest, uvicorn" 2>/dev/null || .venv/bin/pip install -q -r requirements.txt
 for _ in $(seq 60); do docker compose exec -T postgres pg_isready -q -U harness && break; sleep 1; done
-PYTHONPATH=. .venv/bin/python -m pytest -v tests
+
+STATUS=0
+for a in $([ "$AREA" = all ] && echo recovery lifecycle scheduling reproducibility || echo "$AREA"); do
+  if [ "$a" != reproducibility ]; then
+    echo; echo "=== $a: automated tests"; $PY -m pytest -v --no-header -m "$a" tests || STATUS=1
+    if [ "$LIVE" = --live ]; then
+      echo; echo "=== $a: repeating the experiment now"; export RESULTS_DIR=runs/live
+      case $a in
+        recovery)   $PY experiments/part1_recovery.py 1 ;;
+        lifecycle)  $PY experiments/part2_lifecycle.py 10 ;;
+        scheduling) $PY experiments/part3_load.py all 101 ;;
+      esac
+      $PY experiments/check_results.py "$a" || STATUS=1
+      unset RESULTS_DIR
+    fi
+  fi
+  echo; echo "=== $a: saved measurements"; $PY experiments/check_results.py "$a" || STATUS=1
+done
+exit $STATUS
