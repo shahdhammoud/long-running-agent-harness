@@ -4,7 +4,7 @@ A harness that runs a multi-step report-writing agent. It persists progress, sur
 crashes, waits for external approval without holding an execution slot, enforces deadlines and
 cancellation, and schedules many users' work fairly under overload.
 
-* **Report:** [`report/REPORT.pdf`](report/REPORT.pdf)
+* **Report:** [`report/REPORT.pdf`](report/REPORT.pdf). The six questions of the assignment are answered in §8, one heading each.
 * **Raw measurements:** `results/`. Generated tables: [`report/tables.md`](report/tables.md). Charts: `report/fig/`.
 
 ## Quick start
