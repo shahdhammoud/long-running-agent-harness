@@ -1,0 +1,113 @@
+{
+  "environment": {
+    "date": "2026-12-20T17:31:34.541793+00:00",
+    "host": "shahd-hl-Thin-GF63-12VF",
+    "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+    "cores": "16",
+    "mem": "15Gi",
+    "postgres": "",
+    "lease_ttl_s": 5.0,
+    "heartbeat_s": 1.0,
+    "sweep_interval_s": 0.25,
+    "git_commit": "aa2d292",
+    "git_dirty": false,
+    "llm_model": "qwen3.8",
+    "llm_base_url": ""
+  },
+  "sim": {
+    "llm_delay_s": 0.15,
+    "draft_delay_s": 0.3,
+    "tool_delay_s": 0.05,
+    "jitter": 0.2
+  },
+  "weights": [
+    {
+      "label": "w321",
+      "weights": {
+        "W3": 3,
+        "W2": 2,
+        "W1": 1
+      },
+      "window_s": 23.178572,
+      "share_pct": {
+        "W1": 17.00869320275844,
+        "W2": 33.206257522210585,
+        "W3": 49.78504927503097
+      },
+      "configured_pct": {
+        "W3": 50.0,
+        "W2": 33.333333333333336,
+        "W1": 16.666666666666668
+      },
+      "steps_in_window": [
+        {
+          "tenant_id": "W1",
+          "n": 94
+        },
+        {
+          "tenant_id": "W2",
+          "n": 182
+        },
+        {
+          "tenant_id": "W3",
+          "n": 274
+        }
+      ]
+    },
+    {
+      "label": "equal",
+      "weights": {
+        "W3": 1,
+        "W2": 1,
+        "W1": 1
+      },
+      "window_s": 33.964577,
+      "share_pct": {
+        "W1": 33.601347699341694,
+        "W2": 33.14862571004616,
+        "W3": 33.250026590612144
+      },
+      "configured_pct": {
+        "W3": 33.333333333333336,
+        "W2": 33.333333333333336,
+        "W1": 33.333333333333336
+      },
+      "steps_in_window": [
+        {
+          "tenant_id": "W1",
+          "n": 263
+        },
+        {
+          "tenant_id": "W2",
+          "n": 259
+        },
+        {
+          "tenant_id": "W3",
+          "n": 261
+        }
+      ]
+    }
+  ],
+  "aging": [
+    {
+      "label": "aging_on",
+      "aging_s_per_priority": 2.0,
+      "high_priority_jobs_submitted": 75,
+      "low_first_start_after_s": 42.308706,
+      "low_completed_after_s": 43.943746,
+      "stream_ended_after_s": 40.234451,
+      "high_jobs_completed_before_low": 34
+    },
+    {
+      "label": "aging_off",
+      "aging_s_per_priority": 1000000000.0,
+      "high_priority_jobs_submitted": 76,
+      "low_first_start_after_s": 86.688723,
+      "low_completed_after_s": 87.719046,
+      "stream_ended_after_s": 40.456937,
+      "high_jobs_completed_before_low": 76
+    }
+  ]
+}

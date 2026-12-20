@@ -94,21 +94,21 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 | fair | C | long | 25 | 0.21 | 14.11 | 15.00 | 6.41 | 8.94 | 21.65 |
 | fair | D | short | 54 | 0.38 | 15.70 | 18.65 | 14.91 | 1.47 | 16.68 |
 | fair | D | long | 27 | 1.07 | 15.75 | 20.75 | 10.51 | 9.67 | 24.40 |
-| fair_wc | A | short | 148 | 26.38 | 52.72 | 57.82 | 52.55 | 27.31 | 53.67 |
-| fair_wc | A | long | 84 | 25.12 | 68.15 | 79.03 | 67.63 | 35.02 | 77.00 |
-| fair_wc | B | short | 75 | 0.33 | 7.73 | 13.24 | 6.68 | 1.41 | 8.61 |
-| fair_wc | B | long | 26 | 0.89 | 4.43 | 8.87 | 3.33 | 9.50 | 12.62 |
-| fair_wc | C | short | 59 | 0.22 | 11.96 | 16.47 | 10.59 | 1.26 | 12.86 |
-| fair_wc | C | long | 25 | 0.50 | 14.09 | 14.97 | 6.85 | 9.19 | 22.16 |
-| fair_wc | D | short | 54 | 0.36 | 17.25 | 20.24 | 16.92 | 1.43 | 18.09 |
-| fair_wc | D | long | 27 | 1.85 | 16.37 | 18.27 | 11.63 | 11.14 | 26.76 |
+| fair_wc | A | short | 147 | 25.68 | 52.73 | 57.82 | 52.56 | 26.61 | 53.68 |
+| fair_wc | A | long | 84 | 26.99 | 68.81 | 73.81 | 67.95 | 35.02 | 77.10 |
+| fair_wc | B | short | 75 | 0.30 | 9.54 | 13.24 | 6.35 | 1.38 | 10.48 |
+| fair_wc | B | long | 26 | 0.79 | 7.88 | 9.13 | 3.77 | 9.63 | 15.97 |
+| fair_wc | C | short | 59 | 0.21 | 11.12 | 15.11 | 10.40 | 1.23 | 12.12 |
+| fair_wc | C | long | 25 | 0.78 | 9.59 | 13.55 | 4.75 | 9.34 | 18.00 |
+| fair_wc | D | short | 54 | 0.39 | 19.17 | 20.67 | 16.91 | 1.46 | 20.19 |
+| fair_wc | D | long | 27 | 1.27 | 14.82 | 20.50 | 12.11 | 9.81 | 23.74 |
 
 ### Survivorship check: wait p95 with timed-out jobs counted at their deadline
 
 | policy | user | class | n completed | p95 completed only s | n incl. timed out | p95 censored at deadline s |
 |---|---|---|---|---|---|---|
 | fair | A | short | 109 | 49.5 | 158 | 60.0 |
-| fair_wc | A | short | 148 | 52.7 | 168 | 60.0 |
+| fair_wc | A | short | 147 | 52.7 | 166 | 60.0 |
 
 ### Per run
 
@@ -122,7 +122,7 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 | fair | 103 | 217 | 170 | 47 | 0 | 151 | 19 | 0 | 0.702 | 215 | 51.0 | 4.0 | 84.4 | 84.6 |
 | fair_wc | 101 | 224 | 187 | 37 | 0 | 187 | 0 | 0 | 0.945 | 198 | 41.0 | 4.0 | 52.5 | 52.7 |
 | fair_wc | 102 | 191 | 160 | 31 | 0 | 158 | 2 | 0 | 0.826 | 191 | 50.0 | 4.0 | 59.3 | 58.8 |
-| fair_wc | 103 | 217 | 171 | 46 | 0 | 153 | 18 | 0 | 0.665 | 230 | 51.0 | 4.0 | 70.5 | 79.0 |
+| fair_wc | 103 | 217 | 169 | 48 | 0 | 152 | 17 | 0 | 0.741 | 205 | 51.0 | 4.0 | 72.0 | 73.8 |
 
 ### Cost of the overload policy per user (all runs)
 
@@ -136,7 +136,7 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 | fair | B | 101 | 0 | 0.0 | 0 | 101 |
 | fair | C | 84 | 0 | 0.0 | 0 | 84 |
 | fair | D | 81 | 0 | 0.0 | 0 | 81 |
-| fair_wc | A | 366 | 114 | 31.1 | 20 | 232 |
+| fair_wc | A | 366 | 116 | 31.7 | 19 | 231 |
 | fair_wc | B | 101 | 0 | 0.0 | 0 | 101 |
 | fair_wc | C | 84 | 0 | 0.0 | 0 | 84 |
 | fair_wc | D | 81 | 0 | 0.0 | 0 | 81 |
@@ -153,10 +153,10 @@ Resources: MAX_ACTIVE_STEPS=4, MAX_ACTIVE_PER_TENANT=2, MAX_QUEUED=60, MAX_QUEUE
 | fair | B | 18.2 | 17.8 |
 | fair | C | 16.6 | 14.5 |
 | fair | D | 17.0 | 19.0 |
-| fair_wc | A | 51.0 | 52.1 |
-| fair_wc | B | 16.6 | 16.6 |
-| fair_wc | C | 15.1 | 12.7 |
-| fair_wc | D | 17.3 | 18.6 |
+| fair_wc | A | 49.8 | 51.8 |
+| fair_wc | B | 17.5 | 17.0 |
+| fair_wc | C | 15.8 | 12.8 |
+| fair_wc | D | 16.9 | 18.3 |
 
 ![queue](fig/queue_over_time.png)
 

@@ -5,7 +5,7 @@ crashes, waits for external approval without holding an execution slot, enforces
 cancellation, and schedules many users' work fairly under overload.
 
 * **Report with measurements and answers to the assignment questions:** [`report/REPORT.md`](report/REPORT.md)
-* **Raw measurements:** `results/*.json`. Generated tables: `report/tables.md`. Charts: `report/fig/`.
+* **Raw measurements:** `results/*.json` and `results/part3/` (a repeat of Parts 1–2 on the final code is in `results/replication/`). Generated tables: `report/tables.md`. Charts: `report/fig/`.
 
 ### What running it needs
 
