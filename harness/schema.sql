@@ -187,7 +187,7 @@ CREATE TABLE IF NOT EXISTS admissions (
     idempotency_key text,
     job_id        uuid,
     job_class     text,
-    outcome       text NOT NULL,   -- accepted|duplicate|conflict|rejected_global_queue|rejected_tenant_queue
+    outcome       text NOT NULL,   -- accepted|duplicate|conflict|rejected_global_queue|rejected_tenant_queue|rejected_waiting_limit
     at            timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 

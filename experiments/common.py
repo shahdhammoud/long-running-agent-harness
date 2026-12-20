@@ -92,7 +92,7 @@ def environment() -> dict:
         "mem": sh("free -h | awk '/Mem/{print $2}'"),
         "postgres": sh("docker compose exec -T postgres postgres --version"),
         "lease_ttl_s": s.lease_ttl_s, "heartbeat_s": s.heartbeat_s, "sweep_interval_s": s.sweep_interval_s,
-        "git_commit": sh("git rev-parse --short HEAD"), "git_dirty": bool(sh("git status --porcelain --untracked-files=no")),
+        "git_commit": sh("git rev-parse --short HEAD"), "git_dirty": bool(sh("git status --porcelain -- harness experiments data")),
         "llm_model": s.llm_model, "llm_base_url": s.llm_base_url,
     }
 

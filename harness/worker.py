@@ -23,7 +23,7 @@ from . import db, engine
 from .config import settings
 from .llm import PermanentError, TransientError
 from .log import log, set_component
-from .steps import STEPS, StepContext
+from .steps import STEPS, StepContext, reconcile_publish
 
 set_component("worker")
 
@@ -247,6 +247,16 @@ class Worker:
         if task.cancelled() and err is None:
             await self._stopped(cl, corr, t0)
             return
+        if (outcome is None and step == "publish" and not permanent and j["attempt"] >= pol.max_attempts
+                and self.s.publish_idempotency):
+            try:                             # within the lease: TTL 5 s, last heartbeat <= 1 s ago, lookup <= 2 s
+                outcome = await reconcile_publish(sc)
+                found = "found, job completes" if outcome else "not found"
+            except Exception as e:  # noqa: BLE001
+                found = f"outcome uncertain, lookup failed ({type(e).__name__})"
+            log("publication lookup after last attempt", found=found, **corr)
+            if outcome is None:
+                err = f"{err}; publication lookup: {found}"
         elapsed = time.monotonic() - t0
         if outcome is not None:
             self._crash("before_commit", step)

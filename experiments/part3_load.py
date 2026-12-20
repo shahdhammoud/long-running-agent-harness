@@ -12,8 +12,8 @@ Resources: 2 worker processes x 4 slots, MAX_ACTIVE_STEPS=4 (global), MAX_ACTIVE
            MAX_QUEUED=60, MAX_QUEUED_PER_TENANT=40, deadlines short 60 s / long 180 s.
 
     PYTHONPATH=. .venv/bin/python experiments/part3_load.py fair 101
-    PYTHONPATH=. .venv/bin/python experiments/part3_load.py all        # fifo + fair, seeds 101..103
-    PYTHONPATH=. .venv/bin/python experiments/part3_load.py policy fair_wc 101 102 103   # ablation
+    PYTHONPATH=. .venv/bin/python experiments/part3_load.py all        # 3 policies x seeds 101..106 (~65 min)
+    PYTHONPATH=. .venv/bin/python experiments/part3_load.py policy fair_wc 101 102 103   # one policy, chosen seeds
 """
 from __future__ import annotations
 
@@ -182,9 +182,9 @@ if __name__ == "__main__":
             print(f"=== {sys.argv[2]} seed={seed}", flush=True)
             run_one(sys.argv[2], seed)
     elif sys.argv[1] == "all":
-        seeds = [int(s) for s in sys.argv[2:]] or [101, 102, 103]
+        seeds = [int(s) for s in sys.argv[2:]] or [101, 102, 103, 104, 105, 106]
         for seed in seeds:
-            for policy in ("fifo", "fair"):
+            for policy in ("fifo", "fair", "fair_wc"):
                 print(f"=== {policy} seed={seed}", flush=True)
                 run_one(policy, seed)
     else:

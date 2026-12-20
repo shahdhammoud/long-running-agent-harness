@@ -66,3 +66,15 @@ async def publish(job_id: str, report_sha: str, title: str, timeout_s: float, fa
         return r.json()
     except Exception as e:  # noqa: BLE001
         raise classify_http(e) from e
+
+
+async def find_publication(job_id: str, report_sha: str, timeout_s: float) -> dict | None:
+    """Ask the service whether this job's publication exists (resolves a lost acknowledgement)."""
+    async with httpx.AsyncClient(base_url=settings().pubsvc_url, trust_env=False) as c:
+        r = await c.get("/publications", params={"job_id": job_id}, timeout=timeout_s)
+        r.raise_for_status()
+    for p in r.json():
+        if p["idempotency_key"] == f"publish:{job_id}" and p["report_sha256"] == report_sha:
+            return {"publication_id": p["publication_id"], "replayed": True, "reconciled": True,
+                    "created_at": p["created_at"]}
+    return None

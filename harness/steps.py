@@ -220,4 +220,18 @@ async def publish(sc: StepContext) -> Outcome:
                     "sha256": sha}, ctx, "succeed")
 
 
+async def reconcile_publish(sc: StepContext) -> Outcome | None:
+    """Last resort once every publish attempt has failed: look the publication up by its key. If an
+    attempt did register it and only the acknowledgements were lost, the job has in fact succeeded."""
+    ctx = dict(sc.context)
+    sha = hashlib.sha256(ctx["draft"].encode()).hexdigest()
+    pub = await sc.call("publish", "find_publication", "pubsvc",
+                        lambda: tools.find_publication(sc.job_id, sha, 2.0))
+    if pub is None:
+        return None
+    ctx["publication"] = pub
+    return Outcome({"publication_id": pub["publication_id"], "replayed": True, "reconciled": True,
+                    "sha256": sha}, ctx, "succeed")
+
+
 STEPS = {f.__name__: f for f in (fetch_docs, agent_decide, read_doc, draft, review_decide, publish)}

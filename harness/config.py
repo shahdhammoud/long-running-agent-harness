@@ -59,6 +59,7 @@ class Settings:
     max_active_per_tenant: int = _i("MAX_ACTIVE_PER_TENANT", 2)  # per-tenant concurrently executing steps
     max_queued: int = _i("MAX_QUEUED", 200)                      # admitted, not finished, not waiting jobs
     max_queued_per_tenant: int = _i("MAX_QUEUED_PER_TENANT", 100)
+    max_waiting: int = _i("MAX_WAITING", 500)                    # jobs waiting for approval (no slot, but bounded)
     sched_policy: str = os.environ.get("SCHED_POLICY", "fair")  # fair | fifo
     aging_s_per_priority: float = _f("AGING_S_PER_PRIORITY", 10.0)  # +1 priority per 10 s of waiting
     worker_slots: int = _i("WORKER_SLOTS", 4)                    # executor tasks per worker process

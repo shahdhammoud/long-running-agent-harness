@@ -97,6 +97,21 @@ def test_lost_ack_does_not_duplicate_publication(stack):
     assert j["publication"]["replayed"] is True
 
 
+def test_publish_outcome_is_reconciled_after_last_attempt(stack):
+    """Every acknowledgement is lost: the lookup by key finds the publication, so the job succeeds."""
+    stack.kill("w1")
+    stack.start_worker("w1", env={"STEP_PUBLISH_MAX_ATTEMPTS": "2", "STEP_PUBLISH_TIMEOUT_S": "1"})
+    c = c_(stack)
+    lost = new_job(c, faults={"publish": {"1": "drop_ack", "2": "drop_ack"}})
+    down = new_job(c, faults={"publish": {"1": "error_503", "2": "error_503"}})
+    j = wait_status(c, lost, ("SUCCEEDED", "FAILED"), timeout=30)
+    assert j["status"] == "SUCCEEDED" and j["publication"]["reconciled"] is True
+    assert publications(lost) == 1
+    j = wait_status(c, down, ("SUCCEEDED", "FAILED"), timeout=30)      # never published -> still FAILED
+    assert j["status"] == "FAILED" and "publication lookup: not found" in j["terminal_reason"]
+    assert publications(down) == 0
+
+
 # ----------------------------------------------------------------------------- recovery
 def test_resume_after_crash_between_steps(stack):
     c = c_(stack)
@@ -272,6 +287,18 @@ def test_admission_limit_rejects_with_429(stack):
         r = c.post("/jobs", json=body("third"))
         assert r.status_code == 429 and r.json()["error"] == "rejected_global_queue"
         assert r.headers["Retry-After"]
+    finally:
+        st2.down()
+
+
+def test_waiting_jobs_are_bounded(stack):
+    """Jobs waiting for approval hold no slot, but their number is limited at admission."""
+    _waiting_job(c_(stack))
+    st2 = Stack(env={"MAX_WAITING": "1"}, tag="test2", api_port=18081, pub_port=18090)
+    st2.start_api()
+    try:
+        r = httpx.post(f"{st2.api}/jobs", json={"tenant_id": "t2", "approval": "none", "sim": FAST}, trust_env=False)
+        assert r.status_code == 429 and r.json()["error"] == "rejected_waiting_limit" and r.headers["Retry-After"]
     finally:
         st2.down()
 

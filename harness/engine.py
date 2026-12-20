@@ -35,7 +35,7 @@ S = settings
 # --------------------------------------------------------------------------- admission
 @dataclass
 class Admission:
-    outcome: str          # accepted | duplicate | conflict | rejected_global_queue | rejected_tenant_queue
+    outcome: str          # accepted | duplicate | conflict | rejected_global_queue | rejected_tenant_queue | rejected_waiting_limit
     job_id: str | None = None
     status: str | None = None
     detail: str | None = None
@@ -75,17 +75,22 @@ async def create_job(conn: asyncpg.Connection, req: dict) -> Admission:
                                  None if outcome == "duplicate" else "idempotency key reused with a different request")
         t = await conn.fetchrow("SELECT * FROM tenants WHERE tenant_id=$1", tenant)
         counts = await conn.fetchrow(
-            """SELECT count(*) AS total, count(*) FILTER (WHERE tenant_id=$1) AS mine
-               FROM jobs WHERE status IN ('QUEUED','RUNNING')""", tenant)
+            """SELECT count(*) FILTER (WHERE status <> 'WAITING_EVENT') AS total,
+                      count(*) FILTER (WHERE status <> 'WAITING_EVENT' AND tenant_id=$1) AS mine,
+                      count(*) FILTER (WHERE status = 'WAITING_EVENT') AS waiting
+               FROM jobs WHERE status IN ('QUEUED','RUNNING','WAITING_EVENT')""", tenant)
         reject = None
         if counts["total"] >= s.max_queued:
             reject = "rejected_global_queue"
         elif counts["mine"] >= (t["max_queued"] or s.max_queued_per_tenant):
             reject = "rejected_tenant_queue"
+        elif counts["waiting"] >= s.max_waiting:
+            reject = "rejected_waiting_limit"
         if reject:
             await conn.execute("INSERT INTO admissions (tenant_id, idempotency_key, job_class, outcome) VALUES ($1,$2,$3,$4)",
                                tenant, key, req.get("job_class"), reject)
-            return Admission(reject, detail=f"queued={counts['total']} tenant_queued={counts['mine']}")
+            return Admission(reject, detail=f"queued={counts['total']} tenant_queued={counts['mine']} "
+                                             f"waiting={counts['waiting']}")
         job_id = uuid.uuid4()
         params = {k: req[k] for k in ("topic", "collection", "approval", "llm", "sim", "faults", "max_docs") if k in req}
         params.setdefault("approval", "required")
