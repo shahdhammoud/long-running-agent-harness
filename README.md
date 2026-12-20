@@ -38,6 +38,18 @@ bash scripts/verify.sh recovery --live      # about 2 min (lifecycle: 6 min, sch
 Live results go to `runs/live/`, so the saved measurements are not touched. §7 has the full-size
 commands. The appendix of the report maps every requirement to its code and evidence.
 
+### The five deliverables
+
+| Deliverable | Where |
+|---|---|
+| Source code, pinned dependencies, infrastructure | `harness/`, `requirements.txt`, `requirements-lock.txt`, `docker-compose.yml` |
+| README: stack choice, architecture, state model, setup | §1, §2, §4, §7 below (event format and rules: §5) |
+| Scripts to reproduce failures, duplicate events and load | `verify.sh recovery --live`, `verify.sh lifecycle --live`, `verify.sh scheduling --live`, or the scripts in §7 |
+| Automated checks | `tests/test_guarantees.py` (28 tests) |
+| Report with environment, raw measurements, charts, explanations | `report/REPORT.pdf`, `results/` |
+
+The tests use ports 18080, 18081 and 18090, the experiments 8080 and 8090, and PostgreSQL 55432.
+
 Only `experiments/real_llm_run.py` calls a real model. I ran it on the course Qwen server (university
 VPN); the measurements are in `results/real_llm_run.json`. It works with any OpenAI-compatible endpoint
 set in `.env`.
@@ -67,7 +79,7 @@ Why not the two suggested options:
 | Event dedup, correlation, race rule | Hand-written in both alternatives. | Signals are not deduplicated by business id; races handled in workflow code. | Primary key on `event_id`; the race rule is enforced under the job row lock (one place to reason about). |
 | Determinism constraints | none | Workflow code must be deterministic; LLM calls must be Activities. | none |
 | Moving parts to run and reproduce | Broker + DB + app | Temporal server + its DB + workers | **One DB container + Python processes** |
-| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 28 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §9). |
+| What it costs us | | | We implement leases, sweeper, scheduler and retries ourselves, so they must be proven: 28 automated tests plus failure-injection experiments (which found and fixed three real bugs, each now covered by a regression test). One Postgres primary is the throughput ceiling and the single point of failure (Report §3). |
 
 The deciding argument: the assignment grades *how* durability, deduplication, races and fairness
 are achieved. With a single transactional store every guarantee is an explicit SQL predicate under
@@ -334,14 +346,14 @@ cp .env.example .env                                   # LLM_BASE_URL / LLM_API_
 export PYTHONPATH=.
 
 # run the stack by hand (pubsvc :8090, api :8080, one worker; logs in runs/logs/)
-.venv/bin/python -m harness.devstack up
+.venv/bin/python -m harness.devstack up                # stop with Ctrl-C
 # or separately
 .venv/bin/python -m uvicorn harness.pubsvc:app --port 8090
 .venv/bin/python -m uvicorn harness.api:app --port 8080
 WORKER_ID=w1 .venv/bin/python -m harness.worker
 
 # CLI
-.venv/bin/python scripts/cli.py create --tenant alice --llm real --approval required
+.venv/bin/python scripts/cli.py create --tenant alice --approval required     # simulator; add --llm real for the real model
 .venv/bin/python scripts/cli.py status <job_id>
 .venv/bin/python scripts/cli.py approve <job_id>        # uses the current approval_id
 .venv/bin/python scripts/cli.py cancel <job_id>

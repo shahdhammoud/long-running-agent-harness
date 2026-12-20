@@ -12,6 +12,10 @@ AREA=${1:-all}; LIVE=${2:-}
 case "$AREA" in all|recovery|lifecycle|scheduling|reproducibility) ;; *) sed -n '2,9p' "$0"; exit 2 ;; esac
 PY=.venv/bin/python; export PYTHONPATH=.
 
+docker compose version >/dev/null 2>&1 || { echo "Docker with the compose plugin is needed."; exit 2; }
+docker info >/dev/null 2>&1 || { echo "Docker is installed, but this user cannot reach it. Is it running?"; exit 2; }
+[ -x $PY ] || command -v python3.12 >/dev/null || { echo "Python 3.12 is needed (python3.12 and its venv module)."; exit 2; }
+
 docker compose up -d
 [ -x $PY ] || python3.12 -m venv .venv
 $PY -c "import asyncpg, dotenv, fastapi, httpx, matplotlib, pytest, uvicorn" 2>/dev/null || .venv/bin/pip install -q -r requirements.txt
