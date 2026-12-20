@@ -5,7 +5,7 @@
 #   bash scripts/verify.sh                     everything (about 3 min after installation)
 #   bash scripts/verify.sh recovery            one area: recovery | lifecycle | scheduling | reproducibility
 #   bash scripts/verify.sh recovery --live     also repeat that area's experiment now, into runs/live/
-#                                              (recovery 2 min, lifecycle 5 min, scheduling 12 min)
+#                                              (recovery 2 min, lifecycle 6 min, scheduling 12 min)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AREA=${1:-all}; LIVE=${2:-}

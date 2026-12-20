@@ -32,7 +32,7 @@ Each command prints one PASS or FAIL line per criterion, with the measured value
 experiment now instead of only checking the saved results, add `--live`:
 
 ```bash
-bash scripts/verify.sh recovery --live      # about 2 min (lifecycle: 5 min, scheduling: 12 min)
+bash scripts/verify.sh recovery --live      # about 2 min (lifecycle: 6 min, scheduling: 12 min)
 ```
 
 Live results go to `runs/live/`, so the saved measurements are not touched. §7 has the full-size
