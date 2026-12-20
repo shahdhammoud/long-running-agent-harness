@@ -2,7 +2,7 @@
 # From a fresh clone: start the database, install dependencies, then run the tests and check the saved
 # measurements, grouped like the grading table. No API key or VPN needed.
 #
-#   bash scripts/verify.sh                     everything (about 3 min after installation)
+#   bash scripts/verify.sh                     everything (about 4 min)
 #   bash scripts/verify.sh recovery            one area: recovery | lifecycle | scheduling | reproducibility
 #   bash scripts/verify.sh recovery --live     also repeat that area's experiment now, into runs/live/
 #                                              (recovery 2 min, lifecycle 6 min, scheduling 12 min)

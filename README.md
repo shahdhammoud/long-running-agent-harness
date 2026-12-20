@@ -17,7 +17,7 @@ bash scripts/verify.sh
 ```
 
 This starts the database, installs the dependencies, runs the 28 tests and recomputes the report's main
-results from the raw data. It takes about 3 minutes after installation and ends with `All checks passed.`
+results from the raw data. It takes about 4 minutes and ends with `All checks passed.`
 
 ### By graded area
 
